@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FotoAlbum</title>
+<meta name="description" content="Il tablet diventa una cornice digitale: le foto di famiglia a tutto schermo, con tasti grandi pensati per le persone anziane.">
+<style>
+  :root { --bg: #10141f; --panel: rgba(255,255,255,0.06); --line: rgba(255,255,255,0.16); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: #fff; min-height: 100vh;
+    font-family: "Trebuchet MS", Arial, sans-serif; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 680px; padding: 28px 16px 60px; }
+  .su { font-size: 14px; }
+  h1 { font-size: 40px; margin: 18px 0 2px; color: #ff4fd8; font-style: italic; letter-spacing: 1px; }
+  .sub { color: #b0bec5; margin: 10px 0 22px; font-size: 15px; }
+  /* l'anteprima ha margini larghi perche' la scheda della pagina d'ingresso ne ritaglia i lati:
+     qui la ritagliamo a nostra volta, piu' stretta, cosi' il soggetto riempie il banner invece di
+     galleggiare nel vuoto */
+  img.banner { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; height: auto;
+    border-radius: 12px; border: 2px solid var(--line); display: block; }
+  a.dl { display: block; text-align: center; margin: 26px 0 10px; padding: 18px;
+    background: #43a047; color: #fff; text-decoration: none; font-size: 22px; font-weight: bold;
+    border-radius: 14px; border: 3px solid rgba(0,0,0,0.45); box-shadow: 0 5px 0 rgba(0,0,0,0.4); }
+  a.dl:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  a.dl small { display: block; font-size: 13px; font-weight: normal; opacity: 0.85; margin-top: 4px; }
+  .ver { text-align: center; color: #7CFC00; font-size: 14px; min-height: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 18px; margin: 18px 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; color: #ffd600; }
+  p, li { font-size: 15px; line-height: 1.5; color: #e0e0e0; margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  footer { color: #78909c; font-size: 13px; text-align: center; margin-top: 30px; }
+  a { color: #90caf9; }
+</style>
+</head>
+<body>
+<main>
+  <a class="su" href="../">‹ dave1971 · giochi e strumenti</a>
+  <h1>FOTOALBUM</h1>
+  <div class="sub">Il tablet diventa una cornice digitale: le foto di famiglia scorrono a tutto schermo, una dopo l'altra, e i comandi sono pochi tasti grandi e chiari, pensati per le persone anziane che non usano il computer.</div>
+  <img class="banner" src="anteprima.jpg" alt="FotoAlbum" width="1280" height="720">
+
+  <a class="dl" href="FotoAlbum.apk">SCARICA PER ANDROID<small>tablet e telefono · Android 4.1 o più recente · .apk</small></a>
+  <div class="ver" id="ver"></div>
+
+  <section>
+    <h2>A cosa serve</h2>
+    <p>Per dare nuova vita a un vecchio tablet e regalare ai nonni le foto di figli e nipoti. Si accende il tablet e le foto partono da sole, album dopo album, con una breve dissolvenza; finito l'ultimo album si ricomincia dal primo. Le foto restano intere: dove non riempiono lo schermo ci sono bande nere, niente tagli e niente deformazioni.</p>
+    <p>L'app non usa Internet: legge solo le foto che stanno nel tablet. Pesa meno di 50 KB e va bene anche sui tablet più vecchi.</p>
+  </section>
+
+  <section>
+    <h2>Come si installa</h2>
+    <ul>
+      <li>Scarica il file <i>FotoAlbum.apk</i> direttamente sul tablet (oppure copialo dal computer) e aprilo.</li>
+      <li>La prima volta Android chiede di consentire l'installazione di app da quella fonte: sulle versioni più vecchie si attiva <i>Impostazioni</i> → <i>Sicurezza</i> → <i>Origini sconosciute</i>, sulle più recenti <i>Consenti da questa fonte</i>. Poi tocca <i>Installa</i>.</li>
+      <li>Play Protect può avvisare che non conosce l'app: <i>Installa comunque</i>. Succede a tutte le app che non arrivano dal Play Store.</li>
+      <li>Apri FotoAlbum e tocca <i>Consenti</i> quando chiede di vedere le foto.</li>
+      <li>Nella memoria del tablet, o sulla scheda SD, crea una cartella <b>FotoAlbum</b> e mettici dentro una cartella per ogni album (per esempio <i>01 Matrimonio</i>, <i>02 Nipoti</i>). Dal computer basta collegare il tablet con il cavo USB. Gli album seguono l'ordine dei nomi; in coda compaiono anche le foto scattate con il tablet.</li>
+      <li>Premi il tasto Home e scegli <b>FotoAlbum</b> → <i>Sempre</i>: da quel momento il tablet si accende direttamente sull'album, e il tasto Home riporta sempre lì.</li>
+      <li>Prova una volta il tasto rosso: Android chiede di attivare FotoAlbum come <i>amministratore del dispositivo</i>. Serve solo a spegnere lo schermo. Conviene anche togliere il codice di blocco dello schermo, così alla riaccensione l'album compare subito.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Come si usa</h2>
+    <ul>
+      <li>Un tocco sullo schermo mostra i comandi; un tocco sulla foto, o qualche secondo senza toccare nulla, li nasconde.</li>
+      <li>Tasti grandi con scritta: <b>album</b> e <b>foto</b> avanti e indietro, <b>pausa</b>, <b>più veloce</b> e <b>più lento</b> per il tempo tra una foto e l'altra.</li>
+      <li>A destra la lista degli album: si sceglie con un tocco e si scorre con le frecce o con il dito.</li>
+      <li>Il tasto rosso <b>Spegni schermo</b> spegne lo schermo dopo una conferma; si riaccende con il tasto di accensione e l'album è già lì.</li>
+      <li>La piccola <b>X</b> in alto chiude l'album e porta alla normale schermata di Android. Il tasto Indietro non fa mai uscire per sbaglio.</li>
+      <li>Le foto aggiunte nelle cartelle entrano in proiezione al giro successivo, senza fare nulla.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Per disinstallarla</h2>
+    <p>Prima togli l'autorizzazione del tasto rosso: <i>Impostazioni</i> → <i>Sicurezza</i> → <i>Amministratori dispositivo</i> → <i>FotoAlbum</i> → <i>Disattiva</i>. Poi si disinstalla come tutte le app.</p>
+  </section>
+
+  <footer>FotoAlbum · <span id="v2"></span></footer>
+</main>
+<script>
+  fetch('version.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      document.getElementById('ver').textContent = 'versione ' + d.versionName + (d.note ? ' — ' + d.note : '');
+      document.getElementById('v2').textContent = 'versione ' + d.versionName;
+    })
+    .catch(function () { });
+</script>
+<script src="/conta.js" defer></script>
+</body>
+</html>
