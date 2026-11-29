@@ -13,6 +13,9 @@
   main { width: 100%; max-width: 680px; padding: 28px 16px 60px; }
   .su { font-size: 14px; }
   h1 { font-size: 40px; margin: 18px 0 2px; color: #ff4fd8; font-style: italic; letter-spacing: 1px; }
+  /* versione accanto al titolo, letta da version.json */
+  h1 .vtit { font-size: 18px; font-style: normal; letter-spacing: 0; opacity: 0.85; margin-left: 10px;
+    white-space: nowrap; vertical-align: middle; }
   .sub { color: #b0bec5; margin: 10px 0 22px; font-size: 15px; }
   /* l'anteprima ha margini larghi perche' la scheda della pagina d'ingresso ne ritaglia i lati:
      qui la ritagliamo a nostra volta, piu' stretta, cosi' il soggetto riempie il banner invece di
@@ -37,7 +40,7 @@
 <body>
 <main>
   <a class="su" href="../">‹ dave1971 · giochi e strumenti</a>
-  <h1>FOTOALBUM PER BOOMERS</h1>
+  <h1>FOTOALBUM PER BOOMERS<span class="vtit" id="v0"></span></h1>
   <div class="sub">Il tablet diventa una cornice digitale: le foto di famiglia scorrono a tutto schermo, una dopo l'altra, e i comandi sono pochi tasti grandi e chiari, pensati per le persone anziane che non usano il computer.</div>
   <img class="banner" src="anteprima.jpg" alt="FotoAlbum per boomers" width="1280" height="720">
 
@@ -93,6 +96,7 @@
     .then(function (d) {
       document.getElementById('ver').textContent = 'versione ' + d.versionName + (d.note ? ' — ' + d.note : '');
       document.getElementById('v2').textContent = 'versione ' + d.versionName;
+      document.getElementById('v0').textContent = 'v' + d.versionName;
     })
     .catch(function () { });
 </script>
