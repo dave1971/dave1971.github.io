@@ -116,7 +116,7 @@
         <article class="card grande">
           <img src="olimpiadi/scheda.jpg" alt="Neon Stadium" width="1280" height="720">
           <div class="corpo">
-            <h3>Neon Stadium</h3>
+            <h3>Neon Stadium <span id="neon-versione" style="color: #ff4fd8; font-size: 15px; font-weight: normal; margin-left: 4px; white-space: nowrap;">v2.0.4.0</span></h3>
             <p data-it="Atletica da sala giochi: diciotto specialità, decathlon, carriera e classifica mondiale. Uno o due giocatori."
                data-en="Arcade athletics: eighteen events, decathlon, career mode and a world leaderboard. One or two players.">Atletica da sala giochi: diciotto specialità, decathlon, carriera e classifica mondiale. Uno o due giocatori.</p>
             <div class="tag"><span>Browser</span><span>Android</span><span>Windows</span></div>
@@ -339,6 +339,12 @@
     if (scelto) scelto.className += ' mio';
   }
   document.getElementById('anno').textContent = new Date().getFullYear();
+
+  // la versione di Neon Stadium: la stessa che leggono gli aggiornamenti del gioco, cosi' resta sempre giusta
+  if (window.fetch) fetch('olimpiadi/version.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.versionName) document.getElementById('neon-versione').textContent = 'v' + d.versionName; })
+    .catch(function () { /* resta il numero scritto */ });
 })();
 </script>
 <script src="/conta.js" defer></script>

@@ -12,6 +12,7 @@
   main { width: 100%; max-width: 680px; padding: 28px 16px 60px; }
   h1 { font-size: 40px; margin: 18px 0 2px; color: #ff4fd8; font-style: italic; letter-spacing: 1px; }
   h1 span { color: #3ff0ff; display: block; font-size: 30px; }
+  h1 small { color: #ff4fd8; font-size: 15px; font-style: normal; font-weight: normal; margin-left: 6px; white-space: nowrap; letter-spacing: 0; }
   .sub { color: #b0bec5; margin: 10px 0 22px; font-size: 15px; }
   img.banner { width: 100%; border-radius: 12px; border: 2px solid var(--line); display: block; }
   a.dl { display: block; text-align: center; margin: 26px 0 10px; padding: 18px;
@@ -40,7 +41,7 @@
 </head>
 <body>
 <main>
-  <h1>NEON <span>STADIUM</span></h1>
+  <h1>NEON <span>STADIUM <small id="vt">v2.0.4.0</small></span></h1>
   <div class="sub">18 specialità, decathlon a scelta e una carriera in tre campionati. Per Android — telefono, tablet e televisore — e per Windows.</div>
   <img class="banner" src="banner.png" alt="Neon Stadium">
 
@@ -111,6 +112,7 @@
       var t = 'versione ' + d.versionName + (d.note ? ' — ' + d.note : '');
       document.getElementById('ver').textContent = t;
       document.getElementById('v2').textContent = 'versione ' + d.versionName;
+      document.getElementById('vt').textContent = 'v' + d.versionName;
     })
     .catch(function () { });
 
