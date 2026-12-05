@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FotoAlbum per boomers</title>
-<meta name="description" content="Il tablet diventa una cornice digitale: le foto di famiglia a tutto schermo, con tasti grandi pensati per le persone anziane.">
+<meta name="description" content="Il tablet o il computer diventa una cornice digitale: le foto di famiglia a tutto schermo, con tasti grandi pensati per le persone anziane.">
 <style>
   :root { --bg: #10141f; --panel: rgba(255,255,255,0.06); --line: rgba(255,255,255,0.16); }
   * { box-sizing: border-box; }
@@ -27,6 +27,8 @@
     border-radius: 14px; border: 3px solid rgba(0,0,0,0.45); box-shadow: 0 5px 0 rgba(0,0,0,0.4); }
   a.dl:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
   a.dl small { display: block; font-size: 13px; font-weight: normal; opacity: 0.85; margin-top: 4px; }
+  a.dl.win { background: #1565c0; }
+  a.dl + a.dl { margin-top: 14px; }
   .ver { text-align: center; color: #7CFC00; font-size: 14px; min-height: 20px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
     padding: 14px 18px; margin: 18px 0; }
@@ -41,55 +43,66 @@
 <main>
   <a class="su" href="../">‹ dave1971 · giochi e strumenti</a>
   <h1>FOTOALBUM PER BOOMERS<span class="vtit" id="v0"></span></h1>
-  <div class="sub">Il tablet diventa una cornice digitale: le foto di famiglia scorrono a tutto schermo, una dopo l'altra, e i comandi sono pochi tasti grandi e chiari, pensati per le persone anziane che non usano il computer.</div>
+  <div class="sub">Il tablet o il computer diventa una cornice digitale: le foto di famiglia scorrono a tutto schermo, una dopo l'altra, e i comandi sono pochi tasti grandi e chiari, pensati per le persone anziane che non usano il computer.</div>
   <img class="banner" src="anteprima.jpg" alt="FotoAlbum per boomers" width="1280" height="720">
 
   <a class="dl" href="FotoAlbum.apk">SCARICA PER ANDROID<small>tablet e telefono · Android 4.1 o più recente · .apk</small></a>
+  <a class="dl win" href="FotoAlbum.exe">SCARICA PER WINDOWS<small>un file solo, niente da installare · Windows 7, 8, 10, 11 · .exe</small></a>
   <div class="ver" id="ver"></div>
 
   <section>
     <h2>A cosa serve</h2>
-    <p>Per dare nuova vita a un vecchio tablet e regalare ai nonni le foto di figli e nipoti. Si accende il tablet e le foto partono da sole, album dopo album, con una breve dissolvenza; finito l'ultimo album si ricomincia dal primo. Le foto restano intere: dove non riempiono lo schermo ci sono bande nere, niente tagli e niente deformazioni.</p>
-    <p>L'app non usa Internet: lavora solo con le foto che stanno nel tablet. Pesa meno di 70 KB e va bene anche sui tablet più vecchi.</p>
+    <p>Per dare nuova vita a un vecchio tablet o a un vecchio computer e regalare ai nonni le foto di figli e nipoti. Si accende e le foto partono da sole, album dopo album, con una breve dissolvenza; finito l'ultimo album si ricomincia dal primo. Le foto restano intere: dove non riempiono lo schermo ci sono bande nere, niente tagli e niente deformazioni.</p>
+    <p>Lavora solo con le foto che stanno nel dispositivo. Usa Internet una volta sola a ogni avvio, per leggere dal sito se c'è una versione nuova: non manda nessun dato, e senza Internet funziona lo stesso. Pesa meno di 120 KB e va bene anche sui dispositivi più vecchi.</p>
   </section>
 
   <section>
-    <h2>Come si installa</h2>
+    <h2>Come si installa su Android</h2>
     <ul>
       <li>Scarica il file <i>FotoAlbum.apk</i> direttamente sul tablet (oppure copialo dal computer) e aprilo.</li>
       <li>La prima volta Android chiede di consentire l'installazione di app da quella fonte: sulle versioni più vecchie si attiva <i>Impostazioni</i> → <i>Sicurezza</i> → <i>Origini sconosciute</i>, sulle più recenti <i>Consenti da questa fonte</i>. Poi tocca <i>Installa</i>.</li>
       <li>Play Protect può avvisare che non conosce l'app: <i>Installa comunque</i>. Succede a tutte le app che non arrivano dal Play Store.</li>
       <li>Apri FotoAlbum e tocca <i>Consenti</i> quando chiede di vedere le foto.</li>
       <li>Nella memoria del tablet, o sulla scheda SD, crea una cartella <b>FotoAlbum</b> e mettici dentro una cartella per ogni album (per esempio <i>01 Matrimonio</i>, <i>02 Nipoti</i>). Dal computer basta collegare il tablet con il cavo USB. Gli album seguono l'ordine dei nomi; in coda compaiono anche le foto scattate con il tablet.</li>
-      <li>Le foto sono già nel dispositivo, in altre cartelle? Tocca l'<b>ingranaggio</b> in alto a destra e poi <i>Scegli le cartelle con le foto</i>: l'album cerca in tutta la memoria, mostra le cartelle che contengono foto e tu spunti quelle da mostrare. Quelle già scelte stanno in cima, su una riga verde, e si tolgono con un tocco. La scelta resta anche dopo lo spegnimento.</li>
+      <li>Le foto sono già nel dispositivo, in altre cartelle? Tocca l'<b>ingranaggio</b> in alto a destra e poi <i>Scegli le cartelle con le foto</i>: l'album cerca in tutta la memoria, mostra le cartelle che contengono foto e tu spunti quelle da mostrare. Quelle già scelte stanno in cima, su una riga verde, e si tolgono con un tocco.</li>
       <li>Premi il tasto Home e scegli <b>FotoAlbum</b> → <i>Sempre</i>: da quel momento il tablet si accende direttamente sull'album, e il tasto Home riporta sempre lì.</li>
-      <li>Prova una volta il tasto giallo <i>Spegni schermo</i>: Android chiede di attivare FotoAlbum come <i>amministratore del dispositivo</i>. Serve solo a spegnere lo schermo. Conviene anche togliere il codice di blocco dello schermo, così alla riaccensione l'album compare subito.</li>
-      <li>Prova una volta anche il tasto rosso <i>Spegni tutto</i>: si aprono le impostazioni di <i>Accessibilità</i>, dove va attivato <i>FotoAlbum - tasto Spegni tutto</i>. Serve solo ad aprire il menu di spegnimento di Android, non legge niente dello schermo. Su Android 13 e successivi, se l'interruttore è grigio: <i>Impostazioni</i> → <i>App</i> → <i>FotoAlbum</i> → i tre puntini → <i>Consenti impostazioni con restrizioni</i>.</li>
+      <li>Prova una volta il tasto giallo <i>Dormi?</i>: Android chiede di attivare FotoAlbum come <i>amministratore del dispositivo</i>. Serve solo a spegnere lo schermo. Conviene anche togliere il codice di blocco dello schermo, così alla riaccensione l'album compare subito.</li>
+      <li>Prova una volta anche il tasto rosso <i>Spegni tutto?</i>: si aprono le impostazioni di <i>Accessibilità</i>, dove va attivato <i>FotoAlbum - tasto Spegni tutto</i>. Serve solo ad aprire il menu di spegnimento di Android, non legge niente dello schermo. Su Android 13 e successivi, se l'interruttore è grigio: <i>Impostazioni</i> → <i>App</i> → <i>FotoAlbum</i> → i tre puntini → <i>Consenti impostazioni con restrizioni</i>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Come si installa su Windows</h2>
+    <ul>
+      <li>Crea una cartella, per esempio <i>C:\FotoAlbum</i>, e mettici <i>FotoAlbum.exe</i>. Non usare <i>C:\Programmi</i>: il programma deve poter scrivere le sue impostazioni e aggiornarsi da solo.</li>
+      <li>Metti nella stessa cartella le cartelle con le foto, una per album (per esempio <i>01 Matrimonio</i>, <i>02 Nipoti</i>); le foto che stanno altrove si aggiungono dall'<b>ingranaggio</b> → <i>Scegli le cartelle con le foto</i>.</li>
+      <li>Avvia <i>FotoAlbum.exe</i> una volta: da quel momento parte da solo a ogni accensione del computer.</li>
+      <li>La prima volta Windows avvisa che non conosce il programma: <i>Ulteriori informazioni</i> → <i>Esegui comunque</i>. Succede a tutti i programmi senza firma commerciale.</li>
+      <li>Serve il .NET Framework 4, già presente da Windows 8 in poi; su Windows 7 va installato .NET Framework 4.8 da Microsoft.</li>
+      <li>Al posto del menu di spegnimento di Android, su Windows il tasto rosso <i>Spegni computer?</i> spegne il computer, e il tasto giallo <i>Dormi?</i> spegne il monitor: si riaccende muovendo il mouse o toccando lo schermo.</li>
     </ul>
   </section>
 
   <section>
     <h2>Come si usa</h2>
     <ul>
-      <li>Sempre sullo schermo, molto trasparenti e uguali col tablet in orizzontale o in verticale: in basso al centro <b>pausa</b>, con <b>foto indietro</b> e <b>foto avanti</b> ai lati e poi <b>album indietro</b> e <b>album avanti</b>; nell'angolo in basso a sinistra il <b>cestino</b>, in quello a destra la luna gialla <b>Spegni schermo</b>; a metà dei due lati <b>Ruota a sinistra</b> e <b>Ruota a destra</b>; in alto a destra l'<b>ingranaggio</b>.</li>
-      <li>La <b>pausa</b> è giallina; a proiezione ferma diventa il tasto verde per farla ripartire, e sotto la batteria compare <i>In pausa</i>.</li>
-      <li>In alto a sinistra c'è sempre la <b>batteria</b>: bianca, gialla sotto il 40%, rossa sotto il 20%; con il caricatore attaccato compare un fulmine.</li>
+      <li>C'è una schermata sola: tutti i tasti sono sempre sullo schermo e funzionano subito. Un tocco sulla foto non apre e non chiude niente.</li>
+      <li>In basso al centro <b>pausa</b>, con <b>foto indietro</b> e <b>foto avanti</b> ai lati e poi <b>album indietro</b> e <b>album avanti</b>; nell'angolo in basso a sinistra il <b>cestino</b>, in quello a destra la luna gialla <b>Dormi?</b> con sopra il tasto rosso <b>Spegni tutto?</b>; a metà dei due lati <b>Ruota a sinistra</b> e <b>Ruota a destra</b>; in alto a destra l'<b>ingranaggio</b>, in alto a sinistra la <b>batteria</b> (bianca, gialla sotto il 40%, rossa sotto il 20%).</li>
+      <li>I tasti che chiedono una conferma hanno il punto di domanda: <i>Elimina foto?</i>, <i>Dormi?</i>, <i>Spegni tutto?</i>, <i>Chiudi applicazione?</i>.</li>
+      <li>La <b>pausa</b> è giallina; a proiezione ferma diventa il tasto verde per farla ripartire.</li>
       <li>Con <b>album avanti</b> e <b>album indietro</b> compare per tre secondi, grande, il nome dell'album appena aperto.</li>
       <li>I tasti <b>Ruota</b> girano di un quarto di giro una foto venuta storta: l'album se lo ricorda e la mostra già dritta anche nei giri successivi, senza modificare il file della foto.</li>
-      <li>Per <b>ingrandire</b> una foto si allargano due dita sopra; con un dito la si sposta. Mentre è ingrandita la proiezione aspetta; il tasto <i>Dimensione normale</i> in alto, o stringere le dita, la riporta intera. Ingrandire non apre i comandi: li apre solo un tocco semplice.</li>
-      <li>Un tocco sulla foto mostra gli altri comandi: le scritte sotto i tasti, in alto il nome dell'album con il contatore della foto (per esempio <i>3 / 12</i>) e il nome del file, e nella colonna di destra, sopra la luna gialla, il tasto arancio <b>Chiudi applicazione</b> e il tasto rosso <b>Spegni tutto</b>. Un altro tocco sulla foto, o qualche secondo senza toccare nulla, li nasconde.</li>
-      <li>Il <b>cestino</b> elimina le foto venute male: appena lo tocchi la proiezione si ferma, compare la domanda <i>Vuoi eliminare questa foto?</i> e con <i>Sì</i> la foto che stavi guardando viene cancellata dal dispositivo.</li>
-      <li>Il tasto giallo <b>Spegni schermo</b> spegne lo schermo dopo una conferma; si riaccende con il tasto di accensione e l'album è già lì.</li>
-      <li>Il tasto arancio <b>Chiudi applicazione</b>, dopo una conferma, porta alla normale schermata di Android. Il tasto Indietro non fa mai uscire per sbaglio.</li>
-      <li>Il tasto rosso <b>Spegni tutto</b>, dopo una conferma, apre il menu di spegnimento di Android: lì si tocca <i>Spegni</i>.</li>
-      <li>L'<b>ingranaggio</b> apre le impostazioni: <b>più veloce</b> e <b>più lento</b> per il tempo tra una foto e l'altra, le bandierine <b>Italia</b> e <b>Regno Unito</b> per la lingua, la <b>lista degli album</b> (si scorre con il dito, e toccandone uno parte subito) e la scelta delle cartelle.</li>
+      <li>Per <b>ingrandire</b> una foto si allargano due dita sopra (su Windows anche con la rotellina del mouse); con un dito la si sposta. Mentre è ingrandita la proiezione aspetta; il tasto <i>Dimensione normale</i> in alto, o stringere le dita, la riporta intera.</li>
+      <li>Il <b>cestino</b> elimina le foto venute male: appena lo tocchi la proiezione si ferma, compare la domanda <i>Vuoi eliminare questa foto?</i> e con <i>Sì</i> la foto che stavi guardando viene cancellata (su Windows va nel Cestino, da dove si può ancora recuperare).</li>
+      <li>L'<b>ingranaggio</b> apre le impostazioni: a sinistra lingua, secondi tra una foto e l'altra, <b>intensità dei tasti</b> (quanto si vedono tasti e scritte sopra la foto), le caselle <b>Scritte sui tasti</b> e <b>Mostra nome album e nome foto</b>, poi <i>Fatto</i> e in fondo <i>Chiudi applicazione?</i>; a destra la lista degli album (toccandone uno parte subito) e la scelta delle cartelle. Tutto resta memorizzato.</li>
+      <li>Quando sul sito c'è una versione nuova, all'avvio l'album lo chiede: con <i>Sì, aggiorna</i> si scarica e si installa (su Windows il programma si sostituisce e riparte da solo), con <i>No, non ora</i> per quella versione non lo chiede più.</li>
       <li>Le foto aggiunte nelle cartelle entrano in proiezione al giro successivo, senza fare nulla.</li>
     </ul>
   </section>
 
   <section>
     <h2>Per disinstallarla</h2>
-    <p>Prima togli l'autorizzazione del tasto giallo: <i>Impostazioni</i> → <i>Sicurezza</i> → <i>Amministratori dispositivo</i> → <i>FotoAlbum</i> → <i>Disattiva</i>. Poi si disinstalla come tutte le app.</p>
+    <p>Su Android: prima togli l'autorizzazione del tasto giallo, <i>Impostazioni</i> → <i>Sicurezza</i> → <i>Amministratori dispositivo</i> → <i>FotoAlbum</i> → <i>Disattiva</i>; poi si disinstalla come tutte le app. Su Windows basta cancellare la cartella del programma; per non farlo più partire all'accensione, prima scrivi <i>AvvioAutomatico=0</i> nel file <i>FotoAlbum.ini</i> e avvialo una volta.</p>
   </section>
 
   <footer>FotoAlbum per boomers · <span id="v2"></span></footer>
