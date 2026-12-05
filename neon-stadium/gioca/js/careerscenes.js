@@ -250,8 +250,15 @@ const Sostieni = {
     try { localStorage.setItem(this.KEY, JSON.stringify(v)); } catch (e) { /* la si rivedra' */ }
     return true;
   },
-  // come l'aggiornamento: nell'app e nell'exe il link va al browser del sistema, nel browser in una scheda nuova
-  apri() { try { if (!window.open(KOFI, '_blank')) location.href = KOFI; } catch (e) { location.href = KOFI; } },
+  // come l'aggiornamento: nell'app e nell'exe il link va al browser del sistema, nel browser in una scheda nuova.
+  // Dentro una cornice (il gioco su itch.io) non si va mai via dalla pagina: se la scheda nuova e' bloccata,
+  // Ko-fi al posto del gioco non si aprirebbe nemmeno (non si lascia incorniciare) e il gioco sarebbe perso.
+  // Restano a schermo il QR e l'indirizzo.
+  apri() {
+    let cornice = true;
+    try { cornice = window.self !== window.top; } catch (e) { /* cornice d'altra origine */ }
+    try { if (!window.open(KOFI, '_blank') && !cornice) location.href = KOFI; } catch (e) { if (!cornice) location.href = KOFI; }
+  },
 };
 class SostieniScene extends Screen {
   // indietro: la schermata a cui si torna (di solito la carriera); nota: una riga in cima, per dire cosa manca

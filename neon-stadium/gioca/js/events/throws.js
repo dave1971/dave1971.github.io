@@ -98,7 +98,8 @@ class SpinThrow extends EventBase {
         s.e -= s.e * this.decay * dt;
         s.w += (Math.min(wmax, s.e * passoUnDito(wmax, this.decay)) - s.w) * Math.min(1, this.resp * dt);
         s.ang += s.w * dt;
-        s.bal -= dt * this.drain * (0.12 + Math.pow(clamp(s.w / wmax, 0, 1), 2.2));
+        const dr = this.drainCpu && Game.isCpu(p) ? this.drainCpu : this.drain;
+        s.bal -= dt * dr * (0.12 + Math.pow(clamp(s.w / wmax, 0, 1), 2.2));
         if (s.bal <= 0 && !this.rinvia(p)) { s.bal = 0; s.why = 'uscito dal cerchio'; this.foul(p, s); }
       } else if (s.ph === 'lift') {
         // L'equilibrio **si ferma qui**: la barra misura quanto puoi restare a girare dentro al
@@ -278,7 +279,12 @@ class SpinThrow extends EventBase {
 class ShotPut extends SpinThrow {
   cfg() {
     super.cfg();
-    this.drain = 0.46; this.vk = 1.63; this.rad = 0.06;
+    // La barra dell'equilibrio dura un po' di piu' che nel disco e nel martello: al Mondiale, al massimo
+    // dei potenziamenti, si gira a 2,1 giri al secondo, e con 0,46 la barra finiva a 4,8 giri, prima che
+    // al quinto giro il corpo tornasse nel settore (Davide, 05/12/2026: "4 giri e mezzo al massimo andando
+    // sempre in foul"). Con 0,40 arriva a 5,4: il quinto giro si chiude e si lancia. Gli avversari della CPU
+    // tengono la barra di prima (drainCpu), nulli compresi: con la nuova lanciavano tutti piu' lontano.
+    this.drain = 0.40; this.drainCpu = 0.46; this.vk = 1.63; this.rad = 0.06;
     this.view = 26; this.step = 5; this.flyView = 10;
   }
   /**
