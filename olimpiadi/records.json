@@ -1,6 +1,6 @@
 {
-  "rev": 63,
-  "aggiornato": "2026-11-14",
+  "rev": 64,
+  "aggiornato": "2026-12-05",
   "nota": "I record veri degli atleti e i migliori risultati dei giocatori. Alza rev a ogni modifica: il gioco lo guarda per accendere la stellina sul pulsante RECORD.",
   "wr": {
     "100m": {
@@ -625,11 +625,12 @@
     ],
     "alto": [
       {
-        "v": 2.45,
+        "v": 2.55,
         "who": "LUPIN3",
         "nat": "FRA",
-        "il": "2026-11-14",
-        "lv": "W"
+        "il": "2026-12-05",
+        "lv": "W",
+        "leg": true
       },
       {
         "v": 2,
@@ -998,5 +999,5 @@
     ]
   },
   "post": "https://olimpiadi-record.olimpiadi-dave1971.workers.dev/r",
-  "postRev": 272
+  "postRev": 273
 }
