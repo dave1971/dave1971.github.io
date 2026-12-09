@@ -1,6 +1,6 @@
 {
-  "rev": 64,
-  "aggiornato": "2026-12-05",
+  "rev": 65,
+  "aggiornato": "2026-12-09",
   "nota": "I record veri degli atleti e i migliori risultati dei giocatori. Alza rev a ogni modifica: il gioco lo guarda per accendere la stellina sul pulsante RECORD.",
   "wr": {
     "100m": {
@@ -904,17 +904,17 @@
     ],
     "giavellotto": [
       {
+        "v": 96.63008391440981,
+        "who": "LUPIN3",
+        "nat": "FRA",
+        "il": "2026-12-09",
+        "lv": "W"
+      },
+      {
         "v": 96.47454780167936,
         "who": "LAMBOPC",
         "nat": "ITA",
         "il": "2026-10-08",
-        "lv": "W"
-      },
-      {
-        "v": 94.67806182984268,
-        "who": "LUPIN3",
-        "nat": "FRA",
-        "il": "2026-11-14",
         "lv": "W"
       },
       {
@@ -999,5 +999,5 @@
     ]
   },
   "post": "https://olimpiadi-record.olimpiadi-dave1971.workers.dev/r",
-  "postRev": 273
+  "postRev": 274
 }
