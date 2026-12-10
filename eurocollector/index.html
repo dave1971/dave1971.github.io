@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EuroCollector</title>
+<meta name="description" content="Il catalogo delle monete in euro: tutte le annate di tutti i paesi, le tirature, le rare, e il conto di quelle che hai.">
+<style>
+  :root { --bg: #10141f; --panel: rgba(255,255,255,0.06); --line: rgba(255,255,255,0.16); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: #fff; min-height: 100vh;
+    font-family: "Trebuchet MS", Arial, sans-serif; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 680px; padding: 28px 16px 60px; }
+  .su { font-size: 14px; }
+  h1 { font-size: 40px; margin: 18px 0 2px; color: #ff4fd8; font-style: italic; letter-spacing: 1px; }
+  .sub { color: #b0bec5; margin: 10px 0 22px; font-size: 15px; }
+  img.banner { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto;
+    border-radius: 12px; border: 2px solid var(--line); display: block; }
+  a.dl { display: block; text-align: center; margin: 26px 0 10px; padding: 18px;
+    background: #43a047; color: #fff; text-decoration: none; font-size: 22px; font-weight: bold;
+    border-radius: 14px; border: 3px solid rgba(0,0,0,0.45); box-shadow: 0 5px 0 rgba(0,0,0,0.4); }
+  a.dl:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  a.dl small { display: block; font-size: 13px; font-weight: normal; opacity: 0.85; margin-top: 4px; }
+  a.dl + a.dl { margin-top: 14px; }
+  .ver { text-align: center; color: #7CFC00; font-size: 14px; min-height: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 18px; margin: 18px 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; color: #ffd600; }
+  p, li { font-size: 15px; line-height: 1.5; color: #e0e0e0; margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+  td { font-size: 14px; color: #e0e0e0; padding: 5px 8px 5px 0; vertical-align: top;
+    border-bottom: 1px solid rgba(255,255,255,0.08); }
+  td:first-child { color: #b0bec5; white-space: nowrap; }
+  footer { color: #78909c; font-size: 13px; text-align: center; margin-top: 30px; }
+  a { color: #90caf9; }
+</style>
+</head>
+<body>
+<main>
+  <a class="su" href="../">&lsaquo; dave1971 &middot; giochi e strumenti</a>
+  <h1>EUROCOLLECTOR</h1>
+  <div class="sub">Il catalogo delle monete in euro, per sapere in un colpo d'occhio se quella che hai in mano ti manca o ce l'hai già. Tutte le annate di tutti i paesi che battono euro, con le tirature e le monete rare.</div>
+  <img class="banner" src="anteprima.jpg" alt="La griglia di EuroCollector" width="1280" height="720">
+
+  <a class="dl" href="EuroCollector.apk">SCARICA PER ANDROID<small>telefono e tablet &middot; Android 5 o più recente &middot; .apk</small></a>
+  <div class="ver" id="ver"></div>
+
+  <section>
+    <h2>A cosa serve</h2>
+    <p>Sei davanti al banchetto del mercatino con una moneta in mano e non ti ricordi se quell'annata ce l'hai. Questo programma serve a quello: apri la griglia del paese e lo vedi subito.</p>
+    <p>Dentro ci sono <b>4704 monete di circolazione</b> dei 25 paesi che battono euro, anno per anno e taglio per taglio, con la tiratura dove è stata pubblicata, e <b>619 commemorative da 2 euro</b> con tema e descrizione.</p>
+  </section>
+
+  <section>
+    <h2>La griglia</h2>
+    <p>È il cuore del programma: una tabella per nazione, un anno per colonna e un taglio per riga. Un tocco mette la moneta in collezione, un altro la toglie.</p>
+    <ul>
+      <li><b>Verde</b>: ce l'hai. <b>Arancione</b>: è una moneta rara. <b>Bordo ambra</b>: l'hai segnata fra quelle da cercare.</li>
+      <li>Una <b>riga rossa verticale</b> separa una serie dalla successiva, dove è cambiato il disegno del lato nazionale.</li>
+      <li>La casella toccata apre un pannello dove dai il <b>grado di conservazione da 0 a 5</b> e conti i <b>doppioni</b>. Lo zero non è un grado mancante: è la moneta rovinata, da sostituire quando ne trovi una migliore.</li>
+      <li>Dove serve c'è la tendina della <b>zecca</b> — la Germania ne ha cinque su ogni casella.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Le monete rare</h2>
+    <p>Il fondo arancione segnala 894 monete su 4704. Tre segnali portano allo stesso colore: la <b>tiratura sotto il milione</b> di pezzi, il <b>giudizio di rarità</b> delle fonti numismatiche, e un elenco compilato a mano delle monete che <b>in circolazione non si trovano</b> pur avendo tirature alte — i 50 cent italiani del 2007 sono l'esempio classico, cinque milioni di pezzi e introvabili.</p>
+    <p>Se su una moneta non sei d'accordo, la puoi forzare: <i>rara</i> o <i>comune</i>, e la tua scelta resta anche quando il catalogo viene aggiornato.</p>
+  </section>
+
+  <section>
+    <h2>Le due copie si parlano</h2>
+    <p>Telefono e computer si scambiano la collezione <b>sulla rete di casa</b>, da apparecchio ad apparecchio: uno si mette in ascolto e mostra un indirizzo, sull'altro lo scrivi e mandi. Non c'è nessun server, nessun account e nessuna registrazione, e niente esce da casa tua.</p>
+    <p>C'è anche la versione per Windows, ma da questa pagina per ora si scarica solo quella per Android.</p>
+  </section>
+
+  <section>
+    <h2>Come si installa</h2>
+    <ul>
+      <li>Scarica il file <i>EuroCollector.apk</i> direttamente sul telefono (oppure copialo dal computer) e aprilo.</li>
+      <li>La prima volta Android chiede di consentire l'installazione di app da quella fonte (il browser o il gestore dei file): <i>Impostazioni</i> → <i>Consenti da questa fonte</i>, poi torna indietro e tocca <i>Installa</i>.</li>
+      <li>Play Protect può avvisare che non conosce l'app: <i>Installa comunque</i>. Succede a tutte le app che non arrivano dal Play Store.</li>
+      <li>Serve Android 5 o più recente.</li>
+      <li>Per aggiornare basta mettere la versione nuova sopra quella vecchia: la collezione resta.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Da dove vengono i dati</h2>
+    <p>Questo programma non raccoglie niente da sé: mette insieme informazioni pubblicate da altri, e a ciascuno va il suo.</p>
+    <table>
+      <tr><td>tirature, serie e disegni</td><td><a href="https://eurocollezione.altervista.org/">eurocollezione</a></td></tr>
+      <tr><td>rarità e quotazioni</td><td><a href="https://moneterare.net/">moneterare.net</a></td></tr>
+      <tr><td>commemorative, specifiche e immagini</td><td><a href="https://www.ecb.europa.eu/euro/coins/">Banca centrale europea</a></td></tr>
+      <tr><td>monete poco reperibili</td><td>discussioni dei collezionisti su <a href="https://www.lamoneta.it/">lamoneta.it</a></td></tr>
+    </table>
+    <p>Le immagini delle commemorative vengono dalle pagine della Banca centrale europea, che ne consente il riuso citando la fonte: sono incluse quelle fino al <b>2019</b>, di cui la BCE risulta titolare. Dal 2020 le fotografie pubblicate sulle stesse pagine appartengono alla Deutsche Bundesbank e non sono incluse, così le commemorative più recenti compaiono senza figura. Le fotografie dei tagli di circolazione non sono incluse: sono dei siti che le hanno pubblicate.</p>
+    <p>Il diritto sul disegno del lato comune è dell'Unione europea, quello sui lati nazionali dello stato che ha emesso la moneta. Le riproduzioni in piano sono ammesse purché fedeli e non lesive dell'immagine dell'euro.</p>
+    <p>Le tirature, i giudizi di rarità e le quotazioni sono riportati dalle fonti qui sopra e possono contenere errori o essere superati: non sono una perizia e non sono un consiglio di acquisto o di vendita.</p>
+  </section>
+
+  <footer>EuroCollector &middot; <span id="v2"></span></footer>
+</main>
+<script>
+  fetch('version.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      document.getElementById('ver').textContent = 'versione ' + d.versionName + (d.note ? ' — ' + d.note : '');
+      document.getElementById('v2').textContent = 'versione ' + d.versionName;
+    })
+    .catch(function () { });
+</script>
+<script src="/conta.js" defer></script>
+</body>
+</html>
