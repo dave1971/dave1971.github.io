@@ -707,6 +707,13 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   background: rgba(20,0,0,.78); text-align: center; padding: 20px; }
 .gg-crawl-defeat h2 { color: var(--hp); margin: 0; }
 .gg-crawl-defeat p { color: var(--ink); margin: 0; max-width: 420px; }
+
+/* La Spirale, fase 3b (1.66.0): azioni del round, oggetti fuori dal combattimento. */
+.gg-crawl-act { display: inline-flex; align-items: center; gap: 4px; }
+.gg-crawl-act.gear { border-color: #6fae6a; }
+.gg-crawl-act select { font: inherit; font-size: 12px; max-width: 170px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.gg-crawl-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.gg-crawl-gear .gg-btn { padding: 3px 8px; font-size: 12px; }
 .gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
 .gg-crawl-hp > span { display: block; height: 100%; background: var(--hp); }
 .gg-crawl-rows { margin: -4px 0 0; text-align: center; }

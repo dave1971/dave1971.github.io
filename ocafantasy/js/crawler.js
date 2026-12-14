@@ -97,7 +97,7 @@ function setCreatures(list, animate) {
     sprites = list.map(c => {
         const s = old.get(c.id) || { id: c.id, x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0, flash: 0 };
         if (animate && (s.x !== c.x || s.y !== c.y)) { s.from = { x: s.x, y: s.y }; s.t0 = now; }
-        s.x = c.x; s.y = c.y;
+        s.x = c.x; s.y = c.y; s.gi = c.gi || 0; s.gn = c.gn || 1;
         if (!s.tex) loadSprite(s, c.url);
         return s;
     });
@@ -335,7 +335,9 @@ function frame(now) {
             if (k >= 1) s.from = null;
         }
         gl.uniform1f(prog.uFlash, s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0);
-        const cx = px + 0.5 + s.dx, cz = py + 0.5 + s.dz, hw = s.w / 2, h = s.h, y0 = s.lift;
+        // i gruppi stanno affiancati (rispetto a chi guarda) e un po' piu' piccoli
+        const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 ? 0.72 : 1;
+        const cx = px + 0.5 + s.dx + rx * side, cz = py + 0.5 + s.dz + rz * side, hw = s.w * k / 2, h = s.h * k, y0 = s.lift;
         const v = [];
         quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
         gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
