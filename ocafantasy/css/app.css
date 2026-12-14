@@ -714,6 +714,34 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-act select { font: inherit; font-size: 12px; max-width: 170px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .gg-crawl-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .gg-crawl-gear .gg-btn { padding: 3px 8px; font-size: 12px; }
+
+/* La Spirale, fase 4 (1.67.0): la citta' della compagnia, i capitoli, la fine di un capitolo. */
+.gg-spi-city { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.gg-spi-city h2 { margin: 0; color: var(--gold); }
+.gg-spi-city h3 { margin: 4px 0 0; }
+.gg-spi-news { padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--gold); border-radius: 10px; }
+.gg-spi-news h3 { margin: 0 0 4px; color: var(--gold); }
+.gg-spi-news p { margin: 4px 0; }
+.gg-spi-teaser { color: var(--ink); font-style: italic; }
+.gg-spi-note { margin: 0; padding: 8px 12px; background: var(--panel-2); border-radius: 8px; }
+.gg-spi-company { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.gg-spi-hero { display: flex; gap: 8px; padding: 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+.gg-spi-hero img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+.gg-spi-hero-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.gg-spi-hero-main small { color: var(--muted); }
+.gg-spi-skills { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.gg-spi-skills .gg-btn { padding: 2px 6px; font-size: 11px; }
+.gg-spi-gold { font-weight: 700; color: var(--gold); padding: 0 6px; }
+.gg-spi-chapters { display: flex; flex-direction: column; gap: 8px; }
+.gg-spi-chapter { padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+.gg-spi-chapter p { margin: 4px 0; }
+.gg-spi-chapter.done { border-color: #5e8f4e; }
+.gg-spi-chapter.open { border-color: var(--gold); }
+.gg-spi-chapter.locked { opacity: .55; }
+.gg-spi-ch-head { display: flex; justify-content: space-between; gap: 8px; }
+.gg-spi-ch-head small { color: var(--muted); }
+.gg-crawl-victory { background: rgba(10,20,0,.78); }
+.gg-crawl-victory h2 { color: var(--gold); }
 .gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
 .gg-crawl-hp > span { display: block; height: 100%; background: var(--hp); }
 .gg-crawl-rows { margin: -4px 0 0; text-align: center; }
