@@ -1,18 +1,26 @@
 // =====================================================================================================
-// LA SPIRALE — la vista in prima persona (fase 0, vedi STRATEGIA-PRIMA-PERSONA.md)
+// LA SPIRALE — la vista in prima persona (fasi 0-2, vedi STRATEGIA-PRIMA-PERSONA.md)
 //
-// Solo grafica: la pianta, la posizione e le creature arrivano dal C# (GooseGame.Core/Crawler), che decide
-// tutto. Qui si costruisce la scena (muri, pavimento, soffitto, porte come cubi della griglia), si
-// disegna con WebGL alla luce di una torcia e si animano passi e rotazioni. Nessuna libreria esterna.
+// Solo grafica: la pianta, la posizione, le creature e gli oggetti arrivano dal C# (GooseGame.Core/Crawler),
+// che decide tutto. Qui si costruisce la scena (muri, leve, nicchie, porte, grate, piastre, scale come cubi
+// della griglia), si disegna con WebGL alla luce di una torcia e si animano passi, rotazioni e i cambi di
+// livello (dissolvenza). Nessuna libreria esterna.
+//
+// Pianta (DungeonLevel.Rows): # muro  . pavimento  D/d porta  G/g grata  L porta a chiave  > < scale
+//   P/p piastra alzata/premuta  K/k leva giu'/su  N nicchia  h muro incrinato  T teletrasporto
 //
 // Mondo: la casella (x, y) occupa [x, x+1] in X e [y, y+1] in Z; muri alti 1, occhi a 0.5.
 // Nord = -Z (yaw 0), Est = +X (yaw 90 gradi).
 // =====================================================================================================
 
 let gl = null, canvas = null, dotnet = null, prog = null, raf = 0;
-let meshes = [];            // { tex, buf, count }
+let meshes = [];            // { tex, buf, count, cut, glow }
 let textures = {};
-let sprites = [];           // { x, y, tex, w, h }
+let sprites = [];           // { x, y, tex, w, h, lift, dx, dz } creature e oggetti
+let items = [];             // gli oggetti (billboard piccoli), ricostruiti a ogni cambio
+let glyphTex = {};          // texture delle emoji degli oggetti
+let rowsNow = [];
+let fadeT0 = -1;            // dissolvenza dopo un teletrasporto o un cambio di livello
 let spriteBuf = null;
 let cam = { x: 0, z: 0, yaw: 0 };
 let anim = null;            // { from, to, t0, dur, bump }
@@ -23,7 +31,7 @@ const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
 
 // ----------------------------------------------------------------------------------------- API (Blazor)
 
-export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures) {
+export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList) {
     dispose();
     canvas = canvasEl; dotnet = dotnetRef;
     gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
@@ -31,12 +39,14 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures) {
     prog = buildProgram();
     textures = {
         wall: makeTexture(paintWall), door: makeTexture(paintDoor), floor: makeTexture(paintFloor),
-        ceil: makeTexture(paintCeiling), stairs: makeTexture(paintStairs)
+        ceil: makeTexture(paintCeiling), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
+        locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
+        lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
+        plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter)
     };
+    glyphTex = {};
     spriteBuf = gl.createBuffer();
-    setLevel(rows);
-    sprites = [];
-    for (const c of creatures || []) loadSprite(c);
+    loadLevel(rows, creatures, itemList);
     cam = { x: x + 0.5, z: y + 0.5, yaw: facing * Math.PI / 2 };
     onKey = e => {
         const t = e.target && e.target.tagName;
@@ -69,15 +79,28 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false;
-    gl = null; canvas = null; meshes = []; sprites = [];
+    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {};
+}
+
+function loadLevel(rows, creatures, itemList) {
+    setLevel(rows);
+    sprites = [];
+    for (const c of creatures || []) loadSprite(c);
+    setItems(itemList || []);
 }
 
 // ------------------------------------------------------------------------------------------ risposta C#
 
-// r = { x, y, facing, mode: 'step'|'turn'|'bump'|'none', bumpDir, rows (se la pianta e' cambiata) }
+// r = { x, y, facing, mode: 'step'|'turn'|'bump'|'none', bumpDir, rows (se la pianta e' cambiata),
+//       items (se gli oggetti sono cambiati), creatures (nuovo livello), fade (teletrasporto o scale) }
 function apply(r) {
     if (!r || !gl) return;
-    if (r.rows) setLevel(r.rows);
+    if (r.creatures) loadLevel(r.rows, r.creatures, r.items);
+    else {
+        if (r.rows) setLevel(r.rows);
+        if (r.items) setItems(r.items);
+    }
+    if (r.fade) fadeT0 = performance.now();
     const from = { ...cam };
     const to = { x: r.x + 0.5, z: r.y + 0.5, yaw: nearestYaw(cam.yaw, r.facing * Math.PI / 2) };
     if (r.mode === 'step') anim = { from, to, t0: performance.now(), dur: STEP_MS };
@@ -109,44 +132,89 @@ function nearestYaw(cur, target) {
 const KEYS = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
     KeyA: 'left', KeyD: 'right', KeyQ: 'turnLeft', ArrowLeft: 'turnLeft', KeyE: 'turnRight', ArrowRight: 'turnRight',
-    Space: 'use', Enter: 'use', KeyZ: 'wait'
+    Space: 'use', Enter: 'use', KeyZ: 'wait', KeyG: 'pickup'
 };
 
 // ---------------------------------------------------------------------------------------------- scena
 
 function setLevel(rows) {
+    rowsNow = rows;
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => c === '#';
-    const groups = { wall: [], door: [], floor: [], ceil: [], stairs: [] };
+    const solid = c => '#KkNh'.includes(c);
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked' };
+    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele' };
+    const groups = {};
+    const g = k => groups[k] || (groups[k] = []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const c = at(x, y);
         if (solid(c)) {
-            // una faccia per ogni lato che da' su una casella aperta
-            if (!solid(at(x, y - 1))) quad(groups.wall, [x + 1, 0, y], [x, 0, y], [x, 1, y], [x + 1, 1, y]);
-            if (!solid(at(x, y + 1))) quad(groups.wall, [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 1, y + 1], [x, 1, y + 1]);
-            if (!solid(at(x - 1, y))) quad(groups.wall, [x, 0, y], [x, 0, y + 1], [x, 1, y + 1], [x, 1, y]);
-            if (!solid(at(x + 1, y))) quad(groups.wall, [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, 1, y], [x + 1, 1, y + 1]);
+            // una faccia per ogni lato che da' su una casella aperta (leve e nicchie si vedono da ogni lato aperto)
+            const t = g(wallTex[c]);
+            if (!solid(at(x, y - 1))) quad(t, [x + 1, 0, y], [x, 0, y], [x, 1, y], [x + 1, 1, y]);
+            if (!solid(at(x, y + 1))) quad(t, [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 1, y + 1], [x, 1, y + 1]);
+            if (!solid(at(x - 1, y))) quad(t, [x, 0, y], [x, 0, y + 1], [x, 1, y + 1], [x, 1, y]);
+            if (!solid(at(x + 1, y))) quad(t, [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, 1, y], [x + 1, 1, y + 1]);
             continue;
         }
-        quad(c === '>' ? groups.stairs : groups.floor, [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
-        quad(groups.ceil, [x, 1, y], [x + 1, 1, y], [x + 1, 1, y + 1], [x, 1, y + 1]);
-        if (c === 'D' || c === 'd') {
+        quad(g(floorTex[c] || 'floor'), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
+        quad(g('ceil'), [x, 1, y], [x + 1, 1, y], [x + 1, 1, y + 1], [x, 1, y + 1]);
+        if ('DdLGg'.includes(c)) {
             // il battente sta a meta' casella, di traverso al passaggio; aperta = sollevata quasi tutta nel soffitto
-            const lift = c === 'd' ? 0.88 : 0;
+            const lift = c === 'd' || c === 'g' ? 0.88 : 0;
+            const t = g(c === 'L' ? 'locked' : (c === 'G' || c === 'g') ? 'gate' : 'door');
             const nsPassage = solid(at(x - 1, y)) && solid(at(x + 1, y));
             const m = 0.06;     // un filo di margine dagli stipiti
-            if (nsPassage) quad(groups.door, [x + m, lift, y + 0.5], [x + 1 - m, lift, y + 0.5], [x + 1 - m, 1 + lift, y + 0.5], [x + m, 1 + lift, y + 0.5]);
-            else quad(groups.door, [x + 0.5, lift, y + 1 - m], [x + 0.5, lift, y + m], [x + 0.5, 1 + lift, y + m], [x + 0.5, 1 + lift, y + 1 - m]);
+            if (nsPassage) quad(t, [x + m, lift, y + 0.5], [x + 1 - m, lift, y + 0.5], [x + 1 - m, 1 + lift, y + 0.5], [x + m, 1 + lift, y + 0.5]);
+            else quad(t, [x + 0.5, lift, y + 1 - m], [x + 0.5, lift, y + m], [x + 0.5, 1 + lift, y + m], [x + 0.5, 1 + lift, y + 1 - m]);
         }
     }
     for (const m of meshes) gl.deleteBuffer(m.buf);
-    meshes = Object.entries(groups).filter(([, v]) => v.length).map(([k, v]) => {
+    meshes = Object.entries(groups).map(([k, v]) => {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        return { tex: k, buf, count: v.length / 5 };
+        return { tex: k, buf, count: v.length / 5, cut: k === 'gate' ? 0.5 : 0, glow: k === 'tele' ? 0.55 : 0 };
     });
+}
+
+// Gli oggetti: piccole immagini (la loro emoji) a terra, sparse un poco se sono piu' d'uno; nelle nicchie,
+// appoggiati sul ripiano davanti a ogni lato aperto.
+function setItems(list) {
+    items = [];
+    const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNh'.includes(rowsNow[y][x]);
+    for (const it of list) {
+        const tex = glyph(it.glyph);
+        if (it.niche) {
+            for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+                if (!open(it.x + dx, it.y + dz)) continue;
+                items.push({ x: it.x, y: it.y, tex, w: 0.26, h: 0.26, lift: 0.31, dx: dx * 0.56, dz: dz * 0.56 });
+            }
+        } else {
+            const a = it.i * 2.4, r = it.i ? 0.2 : 0;
+            items.push({ x: it.x, y: it.y, tex, w: 0.3, h: 0.3, lift: 0.01, dx: Math.cos(a) * r, dz: Math.sin(a) * r });
+        }
+    }
+}
+
+function glyph(ch) {
+    if (glyphTex[ch]) return glyphTex[ch];
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '52px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    g.fillText(ch, 32, 36);
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return glyphTex[ch] = t;
 }
 
 // quattro vertici in senso antiorario (basso-sx, basso-dx, alto-dx, alto-sx) -> due triangoli con uv
@@ -157,7 +225,7 @@ function quad(out, a, b, c, d) {
 
 function loadSprite(c) {
     const img = new Image();
-    const s = { x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7 };
+    const s = { x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0 };
     sprites.push(s);
     img.onload = () => {
         if (!gl) return;
@@ -213,23 +281,30 @@ function frame(now) {
     gl.uniform3f(prog.uEye, ex, ey, ez);
     const flicker = 0.93 + 0.04 * Math.sin(now / 97) + 0.03 * Math.sin(now / 41 + 1.3);
     gl.uniform1f(prog.uLight, flicker);
+    const fk = fadeT0 < 0 ? 1 : Math.min(1, (now - fadeT0) / 450);
+    if (fk >= 1) fadeT0 = -1;
+    gl.uniform1f(prog.uFade, fk * fk);
 
+    gl.uniform1f(prog.uSprite, 0);
     for (const m of meshes) {
-        gl.uniform1f(prog.uCut, 0.0);
+        gl.uniform1f(prog.uCut, m.cut);
+        gl.uniform1f(prog.uGlow, m.glow > 0 ? m.glow * (0.8 + 0.2 * Math.sin(now / 230)) : 0);
         bindTex(textures[m.tex]);
         draw(m.buf, m.count);
     }
 
-    // le creature: un'immagine sempre rivolta verso chi guarda, appoggiata al pavimento
+    // creature e oggetti: un'immagine sempre rivolta verso chi guarda
     const rx = Math.cos(eye.yaw), rz = Math.sin(eye.yaw);
-    for (const s of sprites) {
+    gl.uniform1f(prog.uSprite, 1);
+    gl.uniform1f(prog.uGlow, 0);
+    gl.uniform1f(prog.uCut, 0.4);
+    for (const s of sprites.concat(items)) {
         if (!s.tex) continue;
-        const cx = s.x + 0.5, cz = s.y + 0.5, hw = s.w / 2, h = s.h;
+        const cx = s.x + 0.5 + s.dx, cz = s.y + 0.5 + s.dz, hw = s.w / 2, h = s.h, y0 = s.lift;
         const v = [];
-        quad(v, [cx - rx * hw, 0.02, cz - rz * hw], [cx + rx * hw, 0.02, cz + rz * hw], [cx + rx * hw, 0.02 + h, cz + rz * hw], [cx - rx * hw, 0.02 + h, cz - rz * hw]);
+        quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
         gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
-        gl.uniform1f(prog.uCut, 0.4);
         bindTex(s.tex);
         draw(spriteBuf, 6);
     }
@@ -266,14 +341,17 @@ function buildProgram() {
     const fs = `
         precision mediump float;
         uniform sampler2D uTex; uniform vec3 uEye; uniform float uLight; uniform float uCut;
+        uniform float uSprite; uniform float uGlow; uniform float uFade;
         varying vec2 vUv; varying vec3 vWorld;
         void main() {
             vec4 c = texture2D(uTex, vUv);
             if (c.a < uCut) discard;
             float d = distance(vWorld, uEye);
             float l = pow(clamp(1.0 - d / 6.2, 0.0, 1.0), 1.25) * uLight + 0.035;
-            if (uCut > 0.0) l = min(1.0, l * 1.35 + 0.05);       // le creature un po' piu' in luce delle pareti
-            gl_FragColor = vec4(c.rgb * l * vec3(1.0, 0.86, 0.66), 1.0);
+            if (uSprite > 0.5) l = min(1.0, l * 1.35 + 0.05);    // creature e oggetti un po' piu' in luce delle pareti
+            vec3 col = c.rgb * l * vec3(1.0, 0.86, 0.66);
+            col = max(col, c.rgb * uGlow);                         // il teletrasporto brilla di luce sua
+            gl_FragColor = vec4(col * uFade, 1.0);
         }`;
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -286,7 +364,8 @@ function buildProgram() {
     return {
         p, aPos: gl.getAttribLocation(p, 'aPos'), aUv: gl.getAttribLocation(p, 'aUv'),
         uMvp: gl.getUniformLocation(p, 'uMvp'), uTex: gl.getUniformLocation(p, 'uTex'), uEye: gl.getUniformLocation(p, 'uEye'),
-        uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut')
+        uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut'),
+        uSprite: gl.getUniformLocation(p, 'uSprite'), uGlow: gl.getUniformLocation(p, 'uGlow'), uFade: gl.getUniformLocation(p, 'uFade')
     };
 }
 
@@ -423,4 +502,106 @@ function paintStairs(g, rnd) {
         g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(14, y, 100, 2);
     }
     g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(13, 13, 102, 103);
+}
+
+function paintStairsUp(g, rnd) {
+    paintFloor(g, rnd);
+    // gradini che salgono: bande sempre piu' chiare, e la luce che viene dall'alto
+    for (let i = 0; i < 6; i++) {
+        const y = 14 + i * 17;
+        g.fillStyle = `rgba(255,236,200,${0.04 + (5 - i) * 0.05})`; g.fillRect(14, y, 100, 17);
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(14, y + 15, 100, 2);
+    }
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(13, 13, 102, 103);
+}
+
+function paintLocked(g, rnd) {
+    paintDoor(g, rnd);
+    // una piastra d'ottone con la toppa al posto dell'anello
+    g.fillStyle = '#7d6a4a'; g.fillRect(84, 46, 30, 38);
+    g.fillStyle = '#c8a24e'; g.fillRect(86, 48, 26, 34);
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(86, 48, 26, 3);
+    g.fillStyle = '#1a1208';
+    g.beginPath(); g.arc(99, 60, 4, 0, Math.PI * 2); g.fill();
+    g.fillRect(97, 60, 4, 12);
+}
+
+function paintGate(g, rnd) {
+    // sbarre di ferro su fondo trasparente (alpha 0 = si vede attraverso)
+    g.clearRect(0, 0, 128, 128);
+    for (let x = 6; x < 128; x += 20) {
+        g.fillStyle = shade(70, 70, 76, 0.85 + rnd() * 0.3); g.fillRect(x, 0, 7, 128);
+        g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, 0, 2, 128);
+        g.fillStyle = 'rgba(90,40,20,0.5)';
+        for (let i = 0; i < 4; i++) g.fillRect(x + 1 + Math.floor(rnd() * 5), Math.floor(rnd() * 128), 2, 3 + Math.floor(rnd() * 6));
+    }
+    for (const y of [10, 62, 112]) {
+        g.fillStyle = '#3e3e44'; g.fillRect(0, y, 128, 8);
+        g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(0, y, 128, 2);
+    }
+    // le punte in basso
+    g.fillStyle = '#4a4a50';
+    for (let x = 6; x < 128; x += 20) { g.beginPath(); g.moveTo(x, 120); g.lineTo(x + 7, 120); g.lineTo(x + 3.5, 128); g.fill(); }
+}
+
+function paintLever(g, rnd, up) {
+    paintWall(g, rnd);
+    g.fillStyle = '#26262b'; g.fillRect(50, 52, 28, 28);                 // la piastra
+    g.fillStyle = '#55555c'; g.fillRect(52, 54, 24, 24);
+    g.fillStyle = '#1b1b1f'; g.fillRect(60, 56, 8, 20);                  // la fessura
+    g.save(); g.translate(64, 66); g.rotate(up ? Math.PI : 0);
+    g.fillStyle = '#6d5435'; g.fillRect(-3, 0, 6, 34);                   // il manico (in giu' = spenta)
+    g.fillStyle = '#9c2a20'; g.beginPath(); g.arc(0, 36, 6, 0, Math.PI * 2); g.fill();
+    g.restore();
+}
+function paintLeverDown(g, rnd) { paintLever(g, rnd, false); }
+function paintLeverUp(g, rnd) { paintLever(g, rnd, true); }
+
+function paintNiche(g, rnd) {
+    paintWall(g, rnd);
+    // un incavo scuro con l'arco in alto e il ripiano in basso
+    g.fillStyle = '#0d0b0a'; g.fillRect(34, 40, 60, 44);
+    g.beginPath(); g.arc(64, 40, 30, Math.PI, 0); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(32, 84, 64, 3);
+    g.fillStyle = shade(118, 108, 96, 0.8); g.fillRect(30, 86, 68, 8);
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(30, 93, 68, 2);
+}
+
+function paintCracked(g, rnd) {
+    paintWall(g, rnd);
+    g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 2;
+    for (let k = 0; k < 4; k++) {
+        let x = 54 + rnd() * 20, y = 10 + rnd() * 20;
+        g.beginPath(); g.moveTo(x, y);
+        for (let i = 0; i < 6; i++) { x += (rnd() - 0.5) * 26; y += 14 + rnd() * 6; g.lineTo(x, y); }
+        g.stroke();
+    }
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(40, 40, 48, 48);
+}
+
+function paintPlateUp(g, rnd) {
+    paintFloor(g, rnd);
+    g.fillStyle = '#000'; g.fillRect(22, 22, 84, 84);
+    g.fillStyle = shade(120, 112, 98, 1); g.fillRect(24, 24, 80, 80);
+    g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(24, 24, 80, 3);
+    grain(g, rnd, 300, 0.15);
+}
+
+function paintPlateDown(g, rnd) {
+    paintFloor(g, rnd);
+    g.fillStyle = '#000'; g.fillRect(22, 22, 84, 84);
+    g.fillStyle = shade(120, 112, 98, 0.6); g.fillRect(26, 26, 76, 76);
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(26, 26, 76, 4);
+}
+
+function paintTeleporter(g, rnd) {
+    g.fillStyle = '#0a0618'; g.fillRect(0, 0, 128, 128);
+    for (let r = 60; r > 4; r -= 7) {
+        g.strokeStyle = `rgba(${120 + r},${90 + r * 2},255,${0.35 + (60 - r) / 120})`; g.lineWidth = 3;
+        g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke();
+    }
+    for (let i = 0; i < 90; i++) {
+        g.fillStyle = `rgba(200,220,255,${0.3 + rnd() * 0.6})`;
+        g.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 2, 2);
+    }
 }

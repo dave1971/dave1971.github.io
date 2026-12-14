@@ -658,6 +658,32 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-slot small { color: var(--muted); font-size: 11px; }
 .gg-crawl-slot.empty { display: flex; justify-content: center; border-style: dashed; background: transparent; }
 .gg-crawl-slot.picked { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(231,184,74,.25); }
+
+/* La Spirale, fase 2 (1.64.0): oggetti a terra e sacca sopra la vista, simboli della mappa. */
+.gg-crawl-ahead { bottom: 62px; }
+.gg-crawl-hud { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: none; }
+.gg-crawl-ground, .gg-crawl-bag { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; pointer-events: auto; }
+.gg-crawl-ground:empty { display: none; }
+.gg-crawl-bag { margin-left: auto; justify-content: flex-end; padding: 4px 6px; background: rgba(0,0,0,.6); border: 1px solid var(--line); border-radius: 10px; }
+.gg-crawl-ground { padding: 4px 6px; background: rgba(0,0,0,.6); border: 1px solid var(--line); border-radius: 10px; }
+.gg-crawl-hud-label { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.gg-crawl-hud .gg-btn { padding: 4px 10px; font-size: 13px; }
+.gg-crawl-item { width: 36px; height: 36px; font-size: 22px; line-height: 1; padding: 0; background: var(--panel-2); border: 2px solid var(--line);
+  border-radius: 8px; cursor: pointer; }
+.gg-crawl-item.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(231,184,74,.3); }
+.gg-am-doorbar.locked { fill: var(--gold); }
+.gg-am-doorbar.gate { fill: #9aa0aa; }
+.gg-am-doorbar.gate.open { fill: #4a4d55; }
+.gg-am-stairs.up { fill: #cfe3ff; }
+.gg-am-plate { fill: #6d655a; }
+.gg-am-plate.down { fill: #3a352f; }
+.gg-am-lever { fill: #9c2a20; }
+.gg-am-lever.on { fill: #e06a40; }
+.gg-am-niche { fill: #0c0b0f; stroke: var(--gold); stroke-width: .8; }
+.gg-am-cracked { fill: #7a6250; }
+.gg-am-tele { fill: #6f8cff; }
+.gg-am-item { fill: #7fe0c0; }
+.gg-crawl-log { max-height: 92px; overflow-y: auto; }      /* i messaggi lunghi dei livelli non allungano la pagina */
 .gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
 .gg-crawl-hp > span { display: block; height: 100%; background: var(--hp); }
 .gg-crawl-rows { margin: -4px 0 0; text-align: center; }
