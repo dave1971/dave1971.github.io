@@ -1,0 +1,426 @@
+// =====================================================================================================
+// LA SPIRALE — la vista in prima persona (fase 0, vedi STRATEGIA-PRIMA-PERSONA.md)
+//
+// Solo grafica: la pianta, la posizione e le creature arrivano dal C# (GooseGame.Core/Crawler), che decide
+// tutto. Qui si costruisce la scena (muri, pavimento, soffitto, porte come cubi della griglia), si
+// disegna con WebGL alla luce di una torcia e si animano passi e rotazioni. Nessuna libreria esterna.
+//
+// Mondo: la casella (x, y) occupa [x, x+1] in X e [y, y+1] in Z; muri alti 1, occhi a 0.5.
+// Nord = -Z (yaw 0), Est = +X (yaw 90 gradi).
+// =====================================================================================================
+
+let gl = null, canvas = null, dotnet = null, prog = null, raf = 0;
+let meshes = [];            // { tex, buf, count }
+let textures = {};
+let sprites = [];           // { x, y, tex, w, h }
+let spriteBuf = null;
+let cam = { x: 0, z: 0, yaw: 0 };
+let anim = null;            // { from, to, t0, dur, bump }
+let animTimer = 0;          // chiude l'animazione anche se la pagina non ridisegna (scheda in secondo piano)
+let queue = [], busy = false;           // comandi in attesa che finisca l'animazione (max 3)
+let onKey = null, onClick = null;
+const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
+
+// ----------------------------------------------------------------------------------------- API (Blazor)
+
+export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures) {
+    dispose();
+    canvas = canvasEl; dotnet = dotnetRef;
+    gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
+    if (!gl) return false;
+    prog = buildProgram();
+    textures = {
+        wall: makeTexture(paintWall), door: makeTexture(paintDoor), floor: makeTexture(paintFloor),
+        ceil: makeTexture(paintCeiling), stairs: makeTexture(paintStairs)
+    };
+    spriteBuf = gl.createBuffer();
+    setLevel(rows);
+    sprites = [];
+    for (const c of creatures || []) loadSprite(c);
+    cam = { x: x + 0.5, z: y + 0.5, yaw: facing * Math.PI / 2 };
+    onKey = e => {
+        const t = e.target && e.target.tagName;
+        if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA' || e.ctrlKey || e.altKey || e.metaKey) return;
+        const cmd = KEYS[e.code];
+        if (!cmd) return;
+        e.preventDefault();
+        if (e.repeat && queue.length) return;      // tasto tenuto premuto: non accumula passi
+        command(cmd);
+    };
+    onClick = () => command('use');
+    window.addEventListener('keydown', onKey);
+    canvas.addEventListener('click', onClick);
+    raf = requestAnimationFrame(frame);
+    return true;
+}
+
+// Un comando (dalla tastiera, dal clic sulla vista o dai pulsanti della pagina). Durante un'animazione va
+// in coda (fino a 3: i tocchi rapidi contano tutti, ma non si accumula una lunga camminata).
+export function command(cmd) {
+    if (!dotnet) return;
+    if (busy || anim) { if (queue.length < 3) queue.push(cmd); return; }
+    busy = true;
+    dotnet.invokeMethodAsync('Command', cmd).then(apply).catch(() => { }).finally(() => { busy = false; if (!anim) next(); });
+}
+
+export function dispose() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0; clearTimeout(animTimer);
+    if (onKey) window.removeEventListener('keydown', onKey);
+    if (canvas && onClick) canvas.removeEventListener('click', onClick);
+    onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false;
+    gl = null; canvas = null; meshes = []; sprites = [];
+}
+
+// ------------------------------------------------------------------------------------------ risposta C#
+
+// r = { x, y, facing, mode: 'step'|'turn'|'bump'|'none', bumpDir, rows (se la pianta e' cambiata) }
+function apply(r) {
+    if (!r || !gl) return;
+    if (r.rows) setLevel(r.rows);
+    const from = { ...cam };
+    const to = { x: r.x + 0.5, z: r.y + 0.5, yaw: nearestYaw(cam.yaw, r.facing * Math.PI / 2) };
+    if (r.mode === 'step') anim = { from, to, t0: performance.now(), dur: STEP_MS };
+    else if (r.mode === 'turn') anim = { from, to, t0: performance.now(), dur: TURN_MS };
+    else if (r.mode === 'bump') {
+        const a = (r.facing + r.bumpDir) * Math.PI / 2;
+        anim = { from, to, t0: performance.now(), dur: BUMP_MS, bump: { dx: Math.sin(a) * 0.12, dz: -Math.cos(a) * 0.12 } };
+    }
+    else cam = to;
+    clearTimeout(animTimer);
+    if (anim) { const a = anim; animTimer = setTimeout(() => { if (anim === a) finish(); }, a.dur + 60); }
+}
+
+function finish() {
+    cam = anim.to; anim = null;
+    if (!busy) next();
+}
+
+function next() {
+    if (queue.length) command(queue.shift());
+}
+
+function nearestYaw(cur, target) {
+    while (target - cur > Math.PI) target -= 2 * Math.PI;
+    while (cur - target > Math.PI) target += 2 * Math.PI;
+    return target;
+}
+
+const KEYS = {
+    KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
+    KeyA: 'left', KeyD: 'right', KeyQ: 'turnLeft', ArrowLeft: 'turnLeft', KeyE: 'turnRight', ArrowRight: 'turnRight',
+    Space: 'use', Enter: 'use'
+};
+
+// ---------------------------------------------------------------------------------------------- scena
+
+function setLevel(rows) {
+    const H = rows.length, W = rows[0].length;
+    const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
+    const solid = c => c === '#';
+    const groups = { wall: [], door: [], floor: [], ceil: [], stairs: [] };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const c = at(x, y);
+        if (solid(c)) {
+            // una faccia per ogni lato che da' su una casella aperta
+            if (!solid(at(x, y - 1))) quad(groups.wall, [x + 1, 0, y], [x, 0, y], [x, 1, y], [x + 1, 1, y]);
+            if (!solid(at(x, y + 1))) quad(groups.wall, [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 1, y + 1], [x, 1, y + 1]);
+            if (!solid(at(x - 1, y))) quad(groups.wall, [x, 0, y], [x, 0, y + 1], [x, 1, y + 1], [x, 1, y]);
+            if (!solid(at(x + 1, y))) quad(groups.wall, [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, 1, y], [x + 1, 1, y + 1]);
+            continue;
+        }
+        quad(c === '>' ? groups.stairs : groups.floor, [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
+        quad(groups.ceil, [x, 1, y], [x + 1, 1, y], [x + 1, 1, y + 1], [x, 1, y + 1]);
+        if (c === 'D' || c === 'd') {
+            // il battente sta a meta' casella, di traverso al passaggio; aperta = sollevata quasi tutta nel soffitto
+            const lift = c === 'd' ? 0.88 : 0;
+            const nsPassage = solid(at(x - 1, y)) && solid(at(x + 1, y));
+            const m = 0.06;     // un filo di margine dagli stipiti
+            if (nsPassage) quad(groups.door, [x + m, lift, y + 0.5], [x + 1 - m, lift, y + 0.5], [x + 1 - m, 1 + lift, y + 0.5], [x + m, 1 + lift, y + 0.5]);
+            else quad(groups.door, [x + 0.5, lift, y + 1 - m], [x + 0.5, lift, y + m], [x + 0.5, 1 + lift, y + m], [x + 0.5, 1 + lift, y + 1 - m]);
+        }
+    }
+    for (const m of meshes) gl.deleteBuffer(m.buf);
+    meshes = Object.entries(groups).filter(([, v]) => v.length).map(([k, v]) => {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+        return { tex: k, buf, count: v.length / 5 };
+    });
+}
+
+// quattro vertici in senso antiorario (basso-sx, basso-dx, alto-dx, alto-sx) -> due triangoli con uv
+function quad(out, a, b, c, d) {
+    const v = [[...a, 0, 0], [...b, 1, 0], [...c, 1, 1], [...d, 0, 1]];
+    for (const i of [0, 1, 2, 0, 2, 3]) out.push(...v[i]);
+}
+
+function loadSprite(c) {
+    const img = new Image();
+    const s = { x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7 };
+    sprites.push(s);
+    img.onload = () => {
+        if (!gl) return;
+        s.h = s.w * img.height / img.width;
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        s.tex = t;
+    };
+    img.src = new URL(c.url, document.baseURI).href;
+}
+
+// ---------------------------------------------------------------------------------------------- disegno
+
+function frame(now) {
+    if (!gl) return;
+    raf = requestAnimationFrame(frame);
+    resize();
+    let eye = cam;
+    if (anim) {
+        const k = Math.min(1, (now - anim.t0) / anim.dur);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;      // ease in-out
+        if (anim.bump) {
+            const b = Math.sin(k * Math.PI);
+            eye = { x: anim.to.x + anim.bump.dx * b, z: anim.to.z + anim.bump.dz * b, yaw: anim.to.yaw };
+        } else {
+            eye = { x: lerp(anim.from.x, anim.to.x, e), z: lerp(anim.from.z, anim.to.z, e), yaw: lerp(anim.from.yaw, anim.to.yaw, e) };
+        }
+        if (k >= 1) { finish(); eye = cam; }
+    }
+    // un leggero ondeggiare mentre si cammina
+    const bob = anim && !anim.bump && (anim.from.x !== anim.to.x || anim.from.z !== anim.to.z)
+        ? Math.sin(Math.min(1, (now - anim.t0) / anim.dur) * Math.PI) * 0.025 : 0;
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.useProgram(prog.p);
+
+    const fx = Math.sin(eye.yaw), fz = -Math.cos(eye.yaw);
+    // l'occhio un po' arretrato rispetto al centro della casella: si vedono anche i muri ai lati
+    const ex = eye.x - fx * 0.32, ez = eye.z - fz * 0.32, ey = 0.5 + bob;
+    const proj = perspective(68 * Math.PI / 180, canvas.width / canvas.height, 0.03, 30);
+    const view = lookAt([ex, ey, ez], [ex + fx, ey, ez + fz], [0, 1, 0]);
+    gl.uniformMatrix4fv(prog.uMvp, false, mul(proj, view));
+    gl.uniform3f(prog.uEye, ex, ey, ez);
+    const flicker = 0.93 + 0.04 * Math.sin(now / 97) + 0.03 * Math.sin(now / 41 + 1.3);
+    gl.uniform1f(prog.uLight, flicker);
+
+    for (const m of meshes) {
+        gl.uniform1f(prog.uCut, 0.0);
+        bindTex(textures[m.tex]);
+        draw(m.buf, m.count);
+    }
+
+    // le creature: un'immagine sempre rivolta verso chi guarda, appoggiata al pavimento
+    const rx = Math.cos(eye.yaw), rz = Math.sin(eye.yaw);
+    for (const s of sprites) {
+        if (!s.tex) continue;
+        const cx = s.x + 0.5, cz = s.y + 0.5, hw = s.w / 2, h = s.h;
+        const v = [];
+        quad(v, [cx - rx * hw, 0.02, cz - rz * hw], [cx + rx * hw, 0.02, cz + rz * hw], [cx + rx * hw, 0.02 + h, cz + rz * hw], [cx - rx * hw, 0.02 + h, cz - rz * hw]);
+        gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+        gl.uniform1f(prog.uCut, 0.4);
+        bindTex(s.tex);
+        draw(spriteBuf, 6);
+    }
+}
+
+function draw(buf, count) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(prog.aPos);
+    gl.vertexAttribPointer(prog.aPos, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(prog.aUv);
+    gl.vertexAttribPointer(prog.aUv, 2, gl.FLOAT, false, 20, 12);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+}
+
+function bindTex(t) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.uniform1i(prog.uTex, 0);
+}
+
+function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+}
+
+function buildProgram() {
+    const vs = `
+        attribute vec3 aPos; attribute vec2 aUv;
+        uniform mat4 uMvp;
+        varying vec2 vUv; varying vec3 vWorld;
+        void main() { vUv = aUv; vWorld = aPos; gl_Position = uMvp * vec4(aPos, 1.0); }`;
+    // la torcia: luce calda che cala con la distanza, nero in fondo al corridoio
+    const fs = `
+        precision mediump float;
+        uniform sampler2D uTex; uniform vec3 uEye; uniform float uLight; uniform float uCut;
+        varying vec2 vUv; varying vec3 vWorld;
+        void main() {
+            vec4 c = texture2D(uTex, vUv);
+            if (c.a < uCut) discard;
+            float d = distance(vWorld, uEye);
+            float l = pow(clamp(1.0 - d / 6.2, 0.0, 1.0), 1.25) * uLight + 0.035;
+            if (uCut > 0.0) l = min(1.0, l * 1.35 + 0.05);       // le creature un po' piu' in luce delle pareti
+            gl_FragColor = vec4(c.rgb * l * vec3(1.0, 0.86, 0.66), 1.0);
+        }`;
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    return {
+        p, aPos: gl.getAttribLocation(p, 'aPos'), aUv: gl.getAttribLocation(p, 'aUv'),
+        uMvp: gl.getUniformLocation(p, 'uMvp'), uTex: gl.getUniformLocation(p, 'uTex'), uEye: gl.getUniformLocation(p, 'uEye'),
+        uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut')
+    };
+}
+
+// ------------------------------------------------------------------------------------- matrici (colonne)
+
+function perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+}
+
+function lookAt(e, c, up) {
+    let z = norm([e[0] - c[0], e[1] - c[1], e[2] - c[2]]);
+    let x = norm(cross(up, z)), y = cross(z, x);
+    return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+}
+
+function mul(a, b) {
+    const o = new Array(16).fill(0);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+        for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+    return o;
+}
+
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ------------------------------------------------------------------------- texture disegnate al volo
+// Generate con un seme fisso: sempre uguali. 128 px, filtro "nearest" per un aspetto retro pulito.
+
+function makeTexture(paint) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    paint(g, rng(paint.name.length * 7919));
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    return t;
+}
+
+function rng(seed) {
+    let s = seed >>> 0 || 1;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+function shade(r, g, b, k) { return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`; }
+
+function grain(g, rnd, n, alpha) {
+    for (let i = 0; i < n; i++) {
+        g.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha * 0.6})`;
+        g.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 1 + Math.floor(rnd() * 2), 1);
+    }
+}
+
+function paintWall(g, rnd) {
+    g.fillStyle = '#2b2622'; g.fillRect(0, 0, 128, 128);                 // malta
+    const bh = 16;
+    for (let row = 0; row < 8; row++) {
+        const off = row % 2 ? 16 : 0;
+        for (let bx = -32; bx < 128; bx += 32) {
+            const k = 0.75 + rnd() * 0.4;
+            g.fillStyle = shade(118, 108, 96, k);
+            g.fillRect(bx + off + 1, row * bh + 1, 30, bh - 2);
+            g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(bx + off + 1, row * bh + 1, 30, 2);   // spigolo alto
+            g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(bx + off + 1, row * bh + bh - 3, 30, 2);     // ombra in basso
+        }
+    }
+    grain(g, rnd, 1400, 0.18);
+    // qualche macchia di muschio e di umido
+    for (let i = 0; i < 5; i++) {
+        g.fillStyle = `rgba(60,80,40,${0.12 + rnd() * 0.12})`;
+        g.beginPath(); g.arc(rnd() * 128, 90 + rnd() * 38, 6 + rnd() * 12, 0, Math.PI * 2); g.fill();
+    }
+}
+
+function paintDoor(g, rnd) {
+    for (let px = 0; px < 128; px += 16) {
+        g.fillStyle = shade(104, 66, 36, 0.8 + rnd() * 0.35);
+        g.fillRect(px, 0, 16, 128);
+        g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(px, 0, 1, 128);
+        for (let i = 0; i < 6; i++) {                                     // venature
+            g.fillStyle = 'rgba(40,20,8,0.35)';
+            g.fillRect(px + 3 + Math.floor(rnd() * 10), Math.floor(rnd() * 128), 1, 10 + Math.floor(rnd() * 30));
+        }
+    }
+    for (const by of [18, 100]) {                                          // fasce di ferro con i chiodi
+        g.fillStyle = '#3b3b40'; g.fillRect(0, by, 128, 10);
+        g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, by, 128, 2);
+        g.fillStyle = '#8a8a90';
+        for (let x = 6; x < 128; x += 20) g.fillRect(x, by + 4, 3, 3);
+    }
+    g.strokeStyle = '#9a9aa0'; g.lineWidth = 3;                            // l'anello
+    g.beginPath(); g.arc(98, 64, 7, 0, Math.PI * 2); g.stroke();
+    grain(g, rnd, 600, 0.12);
+}
+
+function paintFloor(g, rnd) {
+    g.fillStyle = '#1e1b19'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 32) for (let x = 0; x < 128; x += 32) {
+        const k = 0.7 + rnd() * 0.35;
+        g.fillStyle = shade(92, 88, 82, k);
+        g.fillRect(x + 1, y + 1, 30, 30);
+        if (rnd() < 0.35) {                                                // una crepa
+            g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(x + 4 + rnd() * 20, y + 3); g.lineTo(x + 6 + rnd() * 20, y + 16); g.lineTo(x + 4 + rnd() * 24, y + 29); g.stroke();
+        }
+    }
+    grain(g, rnd, 1600, 0.16);
+}
+
+function paintCeiling(g, rnd) {
+    g.fillStyle = '#141210'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 64) for (let x = 0; x < 128; x += 64) {
+        g.fillStyle = shade(62, 56, 50, 0.75 + rnd() * 0.3);
+        g.fillRect(x + 2, y + 2, 60, 60);
+    }
+    grain(g, rnd, 1200, 0.2);
+}
+
+function paintStairs(g, rnd) {
+    paintFloor(g, rnd);
+    // gradini che scendono nel buio: bande sempre piu' scure verso il fondo della casella
+    for (let i = 0; i < 6; i++) {
+        const y = 14 + i * 17;
+        g.fillStyle = `rgba(0,0,0,${0.25 + i * 0.12})`; g.fillRect(14, y, 100, 17);
+        g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(14, y, 100, 2);
+    }
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(13, 13, 102, 103);
+}
