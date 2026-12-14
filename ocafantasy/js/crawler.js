@@ -16,7 +16,8 @@
 let gl = null, canvas = null, dotnet = null, prog = null, raf = 0;
 let meshes = [];            // { tex, buf, count, cut, glow }
 let textures = {};
-let sprites = [];           // { x, y, tex, w, h, lift, dx, dz } creature e oggetti
+let sprites = [];           // { id, x, y, tex, w, h, lift, dx, dz, from, t0, flash } creature (si muovono)
+let spriteTex = {};         // texture delle creature per url
 let items = [];             // gli oggetti (billboard piccoli), ricostruiti a ogni cambio
 let glyphTex = {};          // texture delle emoji degli oggetti
 let rowsNow = [];
@@ -79,26 +80,48 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false;
-    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {};
+    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {};
 }
 
 function loadLevel(rows, creatures, itemList) {
     setLevel(rows);
     sprites = [];
-    for (const c of creatures || []) loadSprite(c);
+    setCreatures(creatures || [], false);
     setItems(itemList || []);
+}
+
+// Le creature vive, per id: quelle che si sono spostate scivolano verso la nuova casella, le nuove
+// compaiono, quelle che mancano (uccise) spariscono.
+function setCreatures(list, animate) {
+    const now = performance.now(), old = new Map(sprites.map(s => [s.id, s]));
+    sprites = list.map(c => {
+        const s = old.get(c.id) || { id: c.id, x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0, flash: 0 };
+        if (animate && (s.x !== c.x || s.y !== c.y)) { s.from = { x: s.x, y: s.y }; s.t0 = now; }
+        s.x = c.x; s.y = c.y;
+        if (!s.tex) loadSprite(s, c.url);
+        return s;
+    });
 }
 
 // ------------------------------------------------------------------------------------------ risposta C#
 
 // r = { x, y, facing, mode: 'step'|'turn'|'bump'|'none', bumpDir, rows (se la pianta e' cambiata),
-//       items (se gli oggetti sono cambiati), creatures (nuovo livello), fade (teletrasporto o scale) }
+//       items (se gli oggetti sono cambiati), creatures (se si sono mossi o sono morti), newLevel,
+//       fade (teletrasporto o scale), hurt (il party e' stato colpito), hits (id dei mostri colpiti) }
 function apply(r) {
     if (!r || !gl) return;
-    if (r.creatures) loadLevel(r.rows, r.creatures, r.items);
+    if (r.newLevel) loadLevel(r.rows, r.creatures, r.items);
     else {
         if (r.rows) setLevel(r.rows);
         if (r.items) setItems(r.items);
+        if (r.creatures) setCreatures(r.creatures, true);
+    }
+    const now = performance.now();
+    for (const id of r.hits || []) { const s = sprites.find(s => s.id === id); if (s) s.flash = now; }
+    if (r.hurt && canvas && canvas.parentElement) {
+        const v = canvas.parentElement;
+        v.classList.remove('gg-hurt'); void v.offsetWidth; v.classList.add('gg-hurt');
+        setTimeout(() => v.classList.remove('gg-hurt'), 380);
     }
     if (r.fade) fadeT0 = performance.now();
     const from = { ...cam };
@@ -132,7 +155,7 @@ function nearestYaw(cur, target) {
 const KEYS = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
     KeyA: 'left', KeyD: 'right', KeyQ: 'turnLeft', ArrowLeft: 'turnLeft', KeyE: 'turnRight', ArrowRight: 'turnRight',
-    Space: 'use', Enter: 'use', KeyZ: 'wait', KeyG: 'pickup'
+    Space: 'use', Enter: 'use', KeyZ: 'wait', KeyG: 'pickup', KeyF: 'attack'
 };
 
 // ---------------------------------------------------------------------------------------------- scena
@@ -223,13 +246,15 @@ function quad(out, a, b, c, d) {
     for (const i of [0, 1, 2, 0, 2, 3]) out.push(...v[i]);
 }
 
-function loadSprite(c) {
+function loadSprite(s, url) {
+    const cached = spriteTex[url];
+    if (cached && cached.tex) { s.tex = cached.tex; s.h = s.w * cached.ratio; return; }
+    if (cached) { cached.waiting.push(s); return; }
+    const entry = spriteTex[url] = { tex: null, ratio: 0.7, waiting: [s] };
     const img = new Image();
-    const s = { x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0 };
-    sprites.push(s);
     img.onload = () => {
         if (!gl) return;
-        s.h = s.w * img.height / img.width;
+        entry.ratio = img.height / img.width;
         const t = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -238,9 +263,11 @@ function loadSprite(c) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        s.tex = t;
+        entry.tex = t;
+        for (const w of entry.waiting) { w.tex = t; w.h = w.w * entry.ratio; }
+        entry.waiting = [];
     };
-    img.src = new URL(c.url, document.baseURI).href;
+    img.src = new URL(url, document.baseURI).href;
 }
 
 // ---------------------------------------------------------------------------------------------- disegno
@@ -286,6 +313,7 @@ function frame(now) {
     gl.uniform1f(prog.uFade, fk * fk);
 
     gl.uniform1f(prog.uSprite, 0);
+    gl.uniform1f(prog.uFlash, 0);
     for (const m of meshes) {
         gl.uniform1f(prog.uCut, m.cut);
         gl.uniform1f(prog.uGlow, m.glow > 0 ? m.glow * (0.8 + 0.2 * Math.sin(now / 230)) : 0);
@@ -300,7 +328,14 @@ function frame(now) {
     gl.uniform1f(prog.uCut, 0.4);
     for (const s of sprites.concat(items)) {
         if (!s.tex) continue;
-        const cx = s.x + 0.5 + s.dx, cz = s.y + 0.5 + s.dz, hw = s.w / 2, h = s.h, y0 = s.lift;
+        let px = s.x, py = s.y;
+        if (s.from) {                                                       // una creatura che si sposta
+            const k = Math.min(1, (now - s.t0) / STEP_MS);
+            px = lerp(s.from.x, s.x, k); py = lerp(s.from.y, s.y, k);
+            if (k >= 1) s.from = null;
+        }
+        gl.uniform1f(prog.uFlash, s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0);
+        const cx = px + 0.5 + s.dx, cz = py + 0.5 + s.dz, hw = s.w / 2, h = s.h, y0 = s.lift;
         const v = [];
         quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
         gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
@@ -341,7 +376,7 @@ function buildProgram() {
     const fs = `
         precision mediump float;
         uniform sampler2D uTex; uniform vec3 uEye; uniform float uLight; uniform float uCut;
-        uniform float uSprite; uniform float uGlow; uniform float uFade;
+        uniform float uSprite; uniform float uGlow; uniform float uFade; uniform float uFlash;
         varying vec2 vUv; varying vec3 vWorld;
         void main() {
             vec4 c = texture2D(uTex, vUv);
@@ -351,6 +386,7 @@ function buildProgram() {
             if (uSprite > 0.5) l = min(1.0, l * 1.35 + 0.05);    // creature e oggetti un po' piu' in luce delle pareti
             vec3 col = c.rgb * l * vec3(1.0, 0.86, 0.66);
             col = max(col, c.rgb * uGlow);                         // il teletrasporto brilla di luce sua
+            col = mix(col, vec3(1.0, 0.25, 0.12), uFlash * 0.65);    // la creatura appena colpita
             gl_FragColor = vec4(col * uFade, 1.0);
         }`;
     const p = gl.createProgram();
@@ -365,7 +401,7 @@ function buildProgram() {
         p, aPos: gl.getAttribLocation(p, 'aPos'), aUv: gl.getAttribLocation(p, 'aUv'),
         uMvp: gl.getUniformLocation(p, 'uMvp'), uTex: gl.getUniformLocation(p, 'uTex'), uEye: gl.getUniformLocation(p, 'uEye'),
         uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut'),
-        uSprite: gl.getUniformLocation(p, 'uSprite'), uGlow: gl.getUniformLocation(p, 'uGlow'), uFade: gl.getUniformLocation(p, 'uFade')
+        uSprite: gl.getUniformLocation(p, 'uSprite'), uGlow: gl.getUniformLocation(p, 'uGlow'), uFade: gl.getUniformLocation(p, 'uFade'), uFlash: gl.getUniformLocation(p, 'uFlash')
     };
 }
 

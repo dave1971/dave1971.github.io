@@ -684,6 +684,29 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-am-tele { fill: #6f8cff; }
 .gg-am-item { fill: #7fe0c0; }
 .gg-crawl-log { max-height: 92px; overflow-y: auto; }      /* i messaggi lunghi dei livelli non allungano la pagina */
+
+/* La Spirale, fase 3 (1.65.0): combattimento. */
+.gg-crawl-fight { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 8px 12px; background: rgba(0,0,0,.66); border: 1px solid var(--line); border-radius: 10px; max-width: 92%; }
+.gg-crawl-foe { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; }
+.gg-crawl-foe small { color: var(--muted); }
+.gg-crawl-hp.foe { width: 120px; }
+.gg-crawl-hp.foe > span { background: var(--hp); }
+.gg-crawl-plan { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.gg-crawl-act { font: inherit; font-size: 12px; padding: 4px 8px; color: var(--ink); background: var(--panel-2); border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.gg-crawl-act.atk { border-color: #c0603a; }
+.gg-crawl-act.def { border-color: #5a7fb0; }
+.gg-crawl-act:disabled { opacity: .7; cursor: default; }
+.gg-crawl-fight .gg-btn { padding: 4px 12px; font-size: 13px; }
+.gg-crawl-slot.down { filter: grayscale(1); opacity: .6; }
+.gg-am-creature { opacity: .55; }
+.gg-am-creature.awake { opacity: 1; }
+.gg-crawl-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 rgba(200,20,10,0); transition: box-shadow .35s; }
+.gg-crawl-view.gg-hurt::after { box-shadow: inset 0 0 90px 30px rgba(200,20,10,.65); transition: none; }
+.gg-crawl-defeat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(20,0,0,.78); text-align: center; padding: 20px; }
+.gg-crawl-defeat h2 { color: var(--hp); margin: 0; }
+.gg-crawl-defeat p { color: var(--ink); margin: 0; max-width: 420px; }
 .gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
 .gg-crawl-hp > span { display: block; height: 100%; background: var(--hp); }
 .gg-crawl-rows { margin: -4px 0 0; text-align: center; }
