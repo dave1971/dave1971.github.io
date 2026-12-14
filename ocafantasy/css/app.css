@@ -632,3 +632,41 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-log li { padding: 2px 0; color: var(--muted); }
 .gg-crawl-log li:first-child { color: var(--ink); }
 @media (max-width: 900px) { .gg-crawl { grid-template-columns: 1fr; } }
+
+/* La Spirale, fase 1 (1.63.0): scelta del party e formazione 2x2. */
+.gg-crawl-setup { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.gg-crawl-setup h2 { color: var(--gold); margin: 0; }
+.gg-crawl-setup h3 { margin: 6px 0 0; }
+.gg-crawl-setup p { margin: 0; }
+.gg-crawl-setup > .gg-btn-main { align-self: flex-start; font-size: 16px; padding: 10px 18px; }
+.gg-crawl-cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.gg-crawl-cand { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px; text-align: left; color: var(--ink); font: inherit;
+  background: var(--panel-2); border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
+.gg-crawl-cand:disabled { opacity: .45; cursor: default; }
+.gg-crawl-cand.on { border-color: var(--gold); }
+.gg-crawl-cand img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.gg-crawl-cand small { color: var(--muted); }
+.gg-crawl-order { position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #000;
+  font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.gg-crawl-add { display: flex; gap: 8px; align-items: center; }
+.gg-crawl-party { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gg-crawl-slot { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto auto; column-gap: 6px; align-items: center; min-height: 58px;
+  padding: 5px 6px; text-align: left; color: var(--ink); font: inherit; font-size: 12px; background: var(--panel-2);
+  border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.gg-crawl-slot img { grid-row: 1 / 4; width: 34px; height: 34px; object-fit: cover; border-radius: 6px; }
+.gg-crawl-slot-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gg-crawl-slot small { color: var(--muted); font-size: 11px; }
+.gg-crawl-slot.empty { display: flex; justify-content: center; border-style: dashed; background: transparent; }
+.gg-crawl-slot.picked { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(231,184,74,.25); }
+.gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
+.gg-crawl-hp > span { display: block; height: 100%; background: var(--hp); }
+.gg-crawl-rows { margin: -4px 0 0; text-align: center; }
+.gg-crawl-acts { display: flex; gap: 6px; }
+.gg-crawl-acts > .gg-btn { flex: 1 1 0; }
+/* il pannello laterale sta in 768 px di altezza */
+.gg-crawl-side { gap: 8px; padding: 12px; }
+.gg-crawl-log { min-height: 0; padding: 6px 10px; }
+.gg-crawl-slot { min-height: 50px; }
+.gg-crawl-pad .gg-btn { padding: 4px 0; }
+.gg-crawl-help summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.gg-crawl-help p { margin: 4px 0 0; }
