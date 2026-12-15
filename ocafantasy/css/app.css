@@ -750,6 +750,18 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   padding: 12px 22px; font-size: 22px; font-weight: 700; color: #ffe08a; text-align: center; max-width: 80%;
   background: rgba(0,0,0,.72); border: 2px solid #c9a227; border-radius: 12px; box-shadow: 0 0 28px rgba(201,162,39,.55);
   animation: gg-alert 3.5s ease-out forwards; }
+/* Il diario sulla vista (1.68.2): sopra la sacca, largo quanto la vista, 2 righe, allargabile a 10. */
+.gg-crawl-bottom { position: absolute; left: 10px; right: 10px; bottom: 62px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.gg-crawl-bottom .gg-crawl-ahead { position: static; transform: none; }
+.gg-crawl-msgs { position: relative; align-self: stretch; pointer-events: auto; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; }
+.gg-crawl-msgs .gg-crawl-log { box-sizing: content-box; min-height: 0; max-height: calc(2 * 18px); overflow-y: auto; scrollbar-width: thin; margin: 0; padding: 4px 40px 4px 10px;
+  background: transparent; border-radius: 8px; font-size: 13px; line-height: 18px; text-shadow: 0 1px 2px #000; }
+.gg-crawl-msgs.open { background: rgba(0,0,0,.55); }
+.gg-crawl-msgs.open .gg-crawl-log { max-height: calc(10 * 18px); }
+.gg-crawl-msgs .gg-crawl-log li { padding: 0; color: #c9c2b4; }
+.gg-crawl-msgs .gg-crawl-log li:first-child { color: #fff3d6; }
+.gg-crawl-msgs-toggle { position: absolute; top: 3px; right: 14px; width: 22px; height: 22px; padding: 0; font-size: 13px; line-height: 1; cursor: pointer;
+  color: var(--ink); background: rgba(0,0,0,.45); border: 1px solid var(--line); border-radius: 6px; }
 @keyframes gg-alert { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   80% { opacity: 1; } 100% { opacity: 0; } }
 .gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
