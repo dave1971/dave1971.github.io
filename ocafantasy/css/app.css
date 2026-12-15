@@ -830,3 +830,60 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   .gg-inv-side { grid-column: 1 / -1; padding-top: 0; }
 }
 @media (max-width: 760px) { .gg-inv-body { grid-template-columns: minmax(0, 1fr); } .gg-inv { --t: calc((100vw - 90px) / 4); } }
+
+/* La Spirale, effetti grafici (1.71.0): pozioni, pergamene e incantesimi. Tutto cosmetico, sopra la vista
+   (.gg-fx-layer) o sul ritratto dell'eroe (.gg-fx-slot); --fx = il colore dell'effetto. */
+.gg-fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; perspective: 600px; }
+.gg-crawl-slot { position: relative; }
+.gg-fx-slot { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.gg-fx { position: absolute; pointer-events: none; }
+/* chi la usa */
+.gg-fx-drink { left: 50%; bottom: 4px; width: 40px; height: 40px; margin-left: -20px; font-size: 30px; text-align: center; animation: gg-fx-drink 1.1s ease-in-out forwards; }
+.gg-fx-drink img, .gg-fx-scroll img { width: 100%; height: 100%; object-fit: contain; }
+@keyframes gg-fx-drink { 0% { transform: translateY(20px) scale(.6); opacity: 0; } 25% { transform: translateY(-14px) scale(1.15); opacity: 1; }
+  60% { transform: translateY(-18px) rotate(-55deg) scale(1.1); opacity: 1; } 100% { transform: translateY(-26px) rotate(-70deg) scale(.7); opacity: 0; } }
+.gg-fx-bubble { bottom: 6px; width: var(--s); height: var(--s); border-radius: 50%; border: 1.5px solid rgba(190,240,255,.9); opacity: 0;
+  animation: gg-fx-bubble 1s ease-out forwards; }
+@keyframes gg-fx-bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-46px); opacity: 0; } }
+.gg-fx-scroll { left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; font-size: 30px; text-align: center;
+  filter: drop-shadow(0 0 6px var(--fx)) drop-shadow(0 0 12px var(--fx)); animation: gg-fx-scroll 1.2s ease-in forwards; }
+@keyframes gg-fx-scroll { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.2); opacity: 1; } 60% { transform: scale(1.1); opacity: 1; filter: drop-shadow(0 0 10px var(--fx)) drop-shadow(0 0 20px var(--fx)); }
+  100% { transform: scale(1.6) translateY(-14px); opacity: 0; filter: drop-shadow(0 0 4px #ff9a30) sepia(1) saturate(4) hue-rotate(-20deg); } }
+.gg-fx-book { left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; font-size: 30px; line-height: 44px; text-align: center; border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--fx), 0 0 18px 6px var(--fx); animation: gg-fx-book 1.2s ease-out forwards; }
+@keyframes gg-fx-book { 0% { transform: scale(.5); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+.gg-fx-ring { inset: -3px; border-radius: 10px; box-shadow: 0 0 0 2px var(--fx), 0 0 16px 4px var(--fx); animation: gg-fx-pulse 1.3s ease-out forwards; }
+@keyframes gg-fx-pulse { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+.gg-fx-num { right: 8px; top: 4px; font-weight: 800; font-size: 18px; color: #8ff0a8; text-shadow: 0 0 6px #000, 0 0 10px #2fbf5a; animation: gg-fx-num 1.5s ease-out forwards; }
+@keyframes gg-fx-num { 0% { transform: translateY(8px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-22px); opacity: 0; } }
+.gg-fx-ghost { inset: 0; border-radius: 10px; background: rgba(200,225,255,.25); animation: gg-fx-ghost 1.6s ease-in-out forwards; }
+@keyframes gg-fx-ghost { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } 50% { opacity: .3; } }
+/* sulla vista */
+.gg-fx-runes { left: 50%; top: 80%; width: 180px; height: 180px; margin: -90px; border-radius: 50%; border: 3px dashed var(--fx);
+  box-shadow: 0 0 18px var(--fx), inset 0 0 22px var(--fx); animation: gg-fx-runes 1.1s ease-out forwards; }
+@keyframes gg-fx-runes { 0% { transform: rotateX(72deg) rotate(0deg) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotateX(72deg) rotate(200deg) scale(1.25); opacity: 0; } }
+.gg-fx-bolt { left: 50%; top: 92%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0 22%, var(--fx) 48%, transparent 72%); box-shadow: 0 0 26px 12px var(--fx);
+  animation: gg-fx-bolt .55s cubic-bezier(.5, 0, .9, .6) .3s forwards; }
+@keyframes gg-fx-bolt { 0% { top: 92%; transform: scale(1.7); opacity: .3; } 15% { opacity: 1; } 100% { top: 46%; transform: scale(.55); opacity: 1; } 
+}
+.gg-fx-burst { left: 50%; top: 46%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 4px solid var(--fx); box-shadow: 0 0 30px 12px var(--fx);
+  opacity: 0; animation: gg-fx-burst .6s ease-out .85s forwards; }
+@keyframes gg-fx-burst { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
+.gg-fx-flash { inset: 0; background: radial-gradient(circle at 50% 46%, var(--fx) 0, transparent 55%); opacity: 0; animation: gg-fx-flash .5s ease-out .85s forwards; }
+@keyframes gg-fx-flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+.gg-fx-glow { inset: 0; box-shadow: inset 0 0 140px 40px var(--fx); animation: gg-fx-pulse 1.5s ease-out forwards; }
+.gg-fx-spark { bottom: -10px; width: var(--s); height: var(--s); border-radius: 50%; background: var(--fx); box-shadow: 0 0 10px 3px var(--fx); opacity: 0;
+  animation: gg-fx-rise 1.2s ease-out forwards; }
+@keyframes gg-fx-rise { 0% { bottom: -10px; opacity: 0; transform: scale(1); } 15% { opacity: 1; } 100% { bottom: 75%; opacity: 0; transform: scale(.3); } }
+.gg-fx-sweep { inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255,215,110,.5) 50%, transparent 65%); background-size: 300% 100%;
+  animation: gg-fx-sweep 1.1s ease-out forwards; }
+@keyframes gg-fx-sweep { 0% { background-position: 100% 0; opacity: 1; } 100% { background-position: 0 0; opacity: .2; } }
+.gg-fx-curse { left: 50%; top: 46%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 4px dotted var(--fx);
+  box-shadow: 0 0 24px 6px var(--fx), inset 0 0 30px var(--fx); animation: gg-fx-curse 1.3s ease-in forwards; }
+@keyframes gg-fx-curse { 0% { transform: rotate(0) scale(1.8); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotate(-540deg) scale(.2); opacity: 0; } }
+.gg-fx-shimmer { inset: 0; background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(207,230,255,.18) 18px 22px); animation: gg-fx-shimmer 1.6s ease-in-out forwards; }
+@keyframes gg-fx-shimmer { 0% { opacity: 0; transform: translateX(-30px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(30px); } }
+.gg-fx-smoke { width: 160px; height: 160px; margin: -80px; border-radius: 50%; background: radial-gradient(circle, rgba(220,220,225,.75), rgba(200,200,210,0) 70%);
+  opacity: 0; animation: gg-fx-smoke 1.6s ease-out forwards; }
+@keyframes gg-fx-smoke { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(2.2) translateY(-30px); opacity: 0; } }
