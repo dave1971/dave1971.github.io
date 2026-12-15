@@ -888,3 +888,10 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   opacity: 0; animation: gg-fx-smoke 1.6s ease-out forwards; }
 @keyframes gg-fx-smoke { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(2.2) translateY(-30px); opacity: 0; } }
 .gg-am-figure { fill: #7fe0a0; }
+/* La Spirale, citta' (1.71.2): la barra dell'esperienza sotto quella dei PV. */
+.gg-spi-xp { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.gg-spi-xp-bar { display: block; height: 6px; background: #000; border-radius: 3px; overflow: hidden; }
+.gg-spi-xp-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #6a5acd, #b48cff); }
+.gg-spi-xp small { color: #cdbcf5; }
+.gg-spi-xp.ready .gg-spi-xp-bar > span { background: linear-gradient(90deg, #c9a227, #ffe08a); }
+.gg-spi-xp.ready small { color: var(--gold); font-weight: 600; }
