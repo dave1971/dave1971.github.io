@@ -901,3 +901,17 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-music input[type=range] { width: 80px; accent-color: var(--gold); }
 .gg-spi-city-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .gg-spi-city-head h2 { margin: 0; }
+
+/* La Spirale, barra dell'iniziativa (1.73.0): verticale a sinistra della vista, 1 in alto e 40 in basso.
+   I segni sono gli eroi (bordo oro) e i mostri (bordo rosso) su ogni loro posizione; il cursore la percorre a ogni round. */
+.gg-ini { position: absolute; left: 8px; top: 46px; bottom: 96px; width: 150px; z-index: 4; pointer-events: none; }
+.gg-ini-track { position: absolute; left: 8px; top: 8px; bottom: 8px; right: 0; border-left: 3px solid rgba(201,162,39,.55);
+  background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0)); }
+.gg-ini-num { position: absolute; left: -2px; transform: translate(-100%, -50%); font-size: 10px; color: var(--muted); padding-right: 3px; }
+.gg-ini-mark { position: absolute; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; overflow: hidden; pointer-events: auto; cursor: help;
+  background: #1a1520; border: 2px solid var(--gold); font-size: 10px; line-height: 14px; text-align: center; box-shadow: 0 0 4px #000; }
+.gg-ini-mark.foe { border-color: #d0402a; }
+.gg-ini-mark img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.gg-ini-cursor { position: absolute; left: -7px; width: 140px; height: 3px; margin-top: -1px; background: #ffe08a; box-shadow: 0 0 8px 2px rgba(255,224,138,.8);
+  animation: gg-ini-sweep 1.8s linear forwards; }
+@keyframes gg-ini-sweep { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }

@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "GooseGame.Web",
   "resources": {
-    "hash": "sha256-iS/8Q0fzht1eeWHwzYGWnWNuXHrWdxh25B7yO/AsMNE=",
+    "hash": "sha256-Kdbwq9A+28+0ijFTKDYGgRVMTHwFQ1KhpWB1hFbRMDU=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-6mDkQm8wcqsePLieS1uDjmZJGTlxyzuaoKrjt7Rlztk="
     },
@@ -18,8 +18,8 @@
     },
     "coreAssembly": {},
     "assembly": {
-      "GooseGame.Core.wasm": "sha256-s6G4B1Nu8i0b5q32mX+z4MS4+TMSR80+/sFRRB0OTS0=",
-      "GooseGame.Web.wasm": "sha256-CJvhJZhAmULGlQ8QOAgyEvyJZhu72YbLDXikU8T5MMw=",
+      "GooseGame.Core.wasm": "sha256-OMzqF1AEpUaQBeW3eeb2jyDiBirXr4ZlBQDI9K4Bpds=",
+      "GooseGame.Web.wasm": "sha256-c3iINn3t8361D4tfIzxuYrugNfJhC850X/9XIV1M5ZY=",
       "Microsoft.AspNetCore.Components.Web.wasm": "sha256-ZxF0UTnStcCNYDJUC3EHbWCpJRjiiHRQ0xAkbJeLDUI=",
       "Microsoft.AspNetCore.Components.WebAssembly.wasm": "sha256-7i3+BtLSIP/4UtDHyC5FVROlQFMGA5CJRxqaRxLT+dM=",
       "Microsoft.AspNetCore.Components.wasm": "sha256-cdrhKaQ7dhAkJoaa4wXlU6aDzReoZganwrmjuCUmgEo=",
@@ -63,10 +63,10 @@
       "System.Net.WebSockets.Client.wasm": "sha256-+9kBIq9uiOdqLIweVcW4A+zRaJM5Bbqc2KjNeaKFpU8=",
       "System.Net.WebSockets.wasm": "sha256-pS+wFhpAWDq3FcZmrpZFHWbVqoknjdw9aMOlapuwoKE=",
       "System.ObjectModel.wasm": "sha256-2T26EMYvaaejbUVg85+0ozXGdglr2OdeZX4f46CxCUo=",
-      "System.Private.CoreLib.wasm": "sha256-eMBzjU6iMbl4hSmOw3I+SX+bD6KKsor34toevFb6Kvs=",
+      "System.Private.CoreLib.wasm": "sha256-+xwEbBPEeEt1d2ge3//jcPeLfSauE37cWWGKS/S9KAI=",
       "System.Private.Uri.wasm": "sha256-5FFnXF7h/s/K9yGfGxCRTIoAOesuNKyYnoe3vz4WxXo=",
       "System.Runtime.InteropServices.JavaScript.wasm": "sha256-FxeYVNz23JJGBnEJB9Emdz2z4643lQXdqw0Je3k9DIQ=",
-      "System.Runtime.wasm": "sha256-eDwNb38Qd/+OtXoKwTQFW1N7YBTN+r9bdJri+t/UuYg=",
+      "System.Runtime.wasm": "sha256-zat/Pxf0ag36pukeMh4fumAFoieVUHIfD0yXHAsqi+E=",
       "System.Security.Cryptography.Algorithms.wasm": "sha256-75JRjBVnzbE5P34hKhNNf1tWkqz4bAADMZoZRK5u1/Q=",
       "System.Security.Cryptography.wasm": "sha256-D5RJAIe48H8tJ0uU08qtjuv7uZJC7ywdYIRBY4FZLAY=",
       "System.Text.Encoding.Extensions.wasm": "sha256-hJVHHJ2JOn1GOnlBnGc6da7ywZvvJspjFlBl/Pk9Od0=",
