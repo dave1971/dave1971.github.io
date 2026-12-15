@@ -812,3 +812,21 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   background: rgba(0,0,0,.6); border: 1px solid var(--line); border-radius: 8px; animation: gg-turn-tick .6s ease-out; }
 .gg-die-turn b { color: var(--gold); font-size: 14px; }
 @keyframes gg-turn-tick { 0% { box-shadow: 0 0 0 2px rgba(201,162,39,.7); } 100% { box-shadow: 0 0 0 0 rgba(201,162,39,0); } }
+
+/* Inventario (1.70.2): il pannello dell'oggetto scelto e' una terza colonna a destra, alta quanto l'inventario:
+   i pulsanti si vedono sempre (anche "Cedi a…" con l'elenco dei compagni). La descrizione mostra 3 righe e oltre
+   scorre. La finestra e' piu' larga: le caselle lasciano 330px alla colonna. Sotto i 1100px la colonna va sotto. */
+.gg-inv { --t: clamp(60px, min(calc((100vh - 330px) / 4), calc((100vw - 490px) / 8)), 130px); }
+.gg-inv-body { grid-template-columns: auto auto 300px; }
+.gg-inv-side { display: flex; flex-direction: column; min-width: 0; padding-top: 34px; }
+.gg-inv-side .gg-inv-menu { margin-top: 0; width: auto; flex: 1 1 auto; overflow: auto; }
+.gg-inv-hint { margin: 24px 8px; text-align: center; }
+.gg-inv-desc { line-height: 1.4; max-height: calc(3 * 1.4em); overflow-y: auto; padding-right: 4px; }
+.gg-inv-give { padding-top: 8px; border-top: 1px dashed var(--line); }
+.gg-inv-give .gg-btn small { margin-left: 4px; }
+@media (max-width: 1100px) {
+  .gg-inv { --t: clamp(60px, min(calc((100vh - 420px) / 4), calc((100vw - 150px) / 8)), 130px); }
+  .gg-inv-body { grid-template-columns: auto auto; }
+  .gg-inv-side { grid-column: 1 / -1; padding-top: 0; }
+}
+@media (max-width: 760px) { .gg-inv-body { grid-template-columns: minmax(0, 1fr); } .gg-inv { --t: calc((100vw - 90px) / 4); } }
