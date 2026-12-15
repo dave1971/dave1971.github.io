@@ -895,3 +895,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-xp small { color: #cdbcf5; }
 .gg-spi-xp.ready .gg-spi-xp-bar > span { background: linear-gradient(90deg, #c9a227, #ffe08a); }
 .gg-spi-xp.ready small { color: var(--gold); font-weight: 600; }
+/* La Spirale, musica (1.72.0): acceso/spento e volume, in citta' accanto al titolo e nel dungeon in fondo al pannello. */
+.gg-music { display: inline-flex; align-items: center; gap: 4px; }
+.gg-music .gg-btn { padding: 4px 8px; }
+.gg-music input[type=range] { width: 80px; accent-color: var(--gold); }
+.gg-spi-city-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gg-spi-city-head h2 { margin: 0; }
