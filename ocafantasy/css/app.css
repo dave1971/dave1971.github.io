@@ -742,6 +742,10 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-ch-head small { color: var(--muted); }
 .gg-crawl-victory { background: rgba(10,20,0,.78); }
 .gg-crawl-victory h2 { color: var(--gold); }
+
+/* La Spirale, fase 4b (1.68.0): azioni degli eroi in citta'. */
+.gg-spi-hero-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.gg-spi-hero-acts .gg-btn { padding: 2px 8px; font-size: 12px; }
 .gg-crawl-hp { display: block; height: 5px; background: #000; border-radius: 3px; overflow: hidden; }
 .gg-crawl-hp > span { display: block; height: 100%; background: var(--hp); }
 .gg-crawl-rows { margin: -4px 0 0; text-align: center; }

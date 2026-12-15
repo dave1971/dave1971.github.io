@@ -71,7 +71,7 @@ export function command(cmd) {
     if (!dotnet) return;
     if (busy || anim) { if (queue.length < 3) queue.push(cmd); return; }
     busy = true;
-    dotnet.invokeMethodAsync('Command', cmd).then(apply).catch(() => { }).finally(() => { busy = false; if (!anim) next(); });
+    dotnet.invokeMethodAsync('Command', cmd).then(apply).catch(e => console.error('La Spirale:', e)).finally(() => { busy = false; if (!anim) next(); });
 }
 
 export function dispose() {
