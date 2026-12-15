@@ -99,6 +99,8 @@ function setCreatures(list, animate) {
         const s = old.get(c.id) || { id: c.id, x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0, flash: 0 };
         if (animate && (s.x !== c.x || s.y !== c.y)) { s.from = { x: s.x, y: s.y }; s.t0 = now; }
         s.x = c.x; s.y = c.y; s.gi = c.gi || 0; s.gn = c.gn || 1;
+        s.tint = c.tint || 0;                                              // figure ferite: arrossate
+        if (typeof c.lift === 'number') s.lift = c.lift;                   // ...e piu' in basso (a terra)
         if (!s.tex) loadSprite(s, c.url);
         return s;
     });
@@ -335,7 +337,7 @@ function frame(now) {
             px = lerp(s.from.x, s.x, k); py = lerp(s.from.y, s.y, k);
             if (k >= 1) s.from = null;
         }
-        gl.uniform1f(prog.uFlash, s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0);
+        gl.uniform1f(prog.uFlash, Math.max(s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0, s.tint || 0));
         // i gruppi stanno affiancati (rispetto a chi guarda) e un po' piu' piccoli
         const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 ? 0.72 : 1;
         const cx = px + 0.5 + s.dx + rx * side, cz = py + 0.5 + s.dz + rz * side, hw = s.w * k / 2, h = s.h * k, y0 = s.lift;
