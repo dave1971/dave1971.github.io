@@ -807,3 +807,8 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 @keyframes gg-die-idle { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes gg-die-spin { from { transform: rotate(0deg) scale(1.08); } to { transform: rotate(360deg) scale(1.08); } }
 @keyframes gg-die-land { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* Il contatore dei turni sotto il dado (1.70.1): lampeggia quando avanza. */
+.gg-die-turn { margin-top: 2px; padding: 2px 8px; font-size: 12px; white-space: nowrap; color: var(--ink); pointer-events: auto; cursor: help;
+  background: rgba(0,0,0,.6); border: 1px solid var(--line); border-radius: 8px; animation: gg-turn-tick .6s ease-out; }
+.gg-die-turn b { color: var(--gold); font-size: 14px; }
+@keyframes gg-turn-tick { 0% { box-shadow: 0 0 0 2px rgba(201,162,39,.7); } 100% { box-shadow: 0 0 0 0 rgba(201,162,39,0); } }
