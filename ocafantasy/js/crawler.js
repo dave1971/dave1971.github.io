@@ -110,14 +110,31 @@ function setCreatures(list, animate) {
 
 // r = { x, y, facing, mode: 'step'|'turn'|'bump'|'none', bumpDir, rows (se la pianta e' cambiata),
 //       items (se gli oggetti sono cambiati), creatures (se si sono mossi o sono morti), newLevel,
-//       fade (teletrasporto o scale), hurt (il party e' stato colpito), hits (id dei mostri colpiti) }
+//       fade (teletrasporto o scale), hurt (il party e' stato colpito), hits (id dei mostri colpiti),
+//       fxDelay (ms: un colpo magico e' in volo) e spellHits (i mostri che colpisce) }
+// Con un colpo magico i mostri restano dove sono finche' la sfera non arriva: poi lampeggiano e chi e' morto sparisce.
+let pendingCreatures = null;
 function apply(r) {
     if (!r || !gl) return;
+    if (r.creatures || r.newLevel) { clearTimeout(pendingCreatures); pendingCreatures = null; }
     if (r.newLevel) loadLevel(r.rows, r.creatures, r.items);
     else {
         if (r.rows) setLevel(r.rows);
         if (r.items) setItems(r.items);
-        if (r.creatures) setCreatures(r.creatures, true);
+        if (r.creatures && r.fxDelay > 0) {
+            const list = r.creatures, ids = r.spellHits || [];
+            pendingCreatures = setTimeout(() => {
+                pendingCreatures = null;
+                const t = performance.now();
+                for (const id of ids) { const s = sprites.find(s => s.id === id); if (s) s.flash = t; }
+                setTimeout(() => setCreatures(list, true), 220);               // il lampo si vede, poi chi e' morto sparisce
+            }, r.fxDelay);
+        }
+        else if (r.creatures) setCreatures(r.creatures, true);
+        else if (r.fxDelay > 0) {
+            const ids = r.spellHits || [];
+            setTimeout(() => { const t = performance.now(); for (const id of ids) { const s = sprites.find(s => s.id === id); if (s) s.flash = t; } }, r.fxDelay);
+        }
     }
     const now = performance.now();
     for (const id of r.hits || []) { const s = sprites.find(s => s.id === id); if (s) s.flash = now; }
