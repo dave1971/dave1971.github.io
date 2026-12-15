@@ -43,7 +43,8 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         ceil: makeTexture(paintCeiling), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
-        plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter)
+        plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
+        trap: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit)
     };
     glyphTex = {};
     spriteBuf = gl.createBuffer();
@@ -166,7 +167,7 @@ function setLevel(rows) {
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
     const solid = c => '#KkNh'.includes(c);
     const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked' };
-    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele' };
+    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', ',': 'trapHalf', _: 'pit' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -630,6 +631,37 @@ function paintPlateDown(g, rnd) {
     g.fillStyle = '#000'; g.fillRect(22, 22, 84, 84);
     g.fillStyle = shade(120, 112, 98, 0.6); g.fillRect(26, 26, 76, 76);
     g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(26, 26, 76, 4);
+}
+
+// Una trappola trovata dal Ladro: una lastra bordata di rosso, con i fori da cui escono dardi, lame o fiamme.
+function paintTrap(g, rnd) {
+    paintFloor(g, rnd);
+    g.fillStyle = '#000'; g.fillRect(20, 20, 88, 88);
+    g.fillStyle = shade(112, 96, 84, 1); g.fillRect(23, 23, 82, 82);
+    g.strokeStyle = 'rgba(210,60,40,0.9)'; g.lineWidth = 4; g.strokeRect(25, 25, 78, 78);
+    g.fillStyle = '#0a0706';
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(37 + x * 18, 37 + y * 18, 3.2, 0, Math.PI * 2); g.fill(); }
+    grain(g, rnd, 250, 0.15);
+}
+
+// Disinnescata in parte: la stessa lastra, bloccata da un cuneo di legno (bordo arancio).
+function paintTrapHalf(g, rnd) {
+    paintTrap(g, rnd);
+    g.strokeStyle = 'rgba(230,150,50,0.95)'; g.lineWidth = 4; g.strokeRect(25, 25, 78, 78);
+    g.fillStyle = '#7a5530'; g.beginPath(); g.moveTo(30, 98); g.lineTo(98, 70); g.lineTo(98, 80); g.lineTo(36, 104); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(40, 92, 50, 2);
+}
+
+// Una botola trovata: le assi del coperchio, le cerniere e la fessura nera tutto intorno.
+function paintPit(g, rnd) {
+    paintFloor(g, rnd);
+    g.fillStyle = '#020202'; g.fillRect(16, 16, 96, 96);
+    g.fillStyle = shade(96, 70, 46, 1); g.fillRect(21, 21, 86, 86);
+    g.fillStyle = 'rgba(0,0,0,0.45)';
+    for (let x = 21; x < 107; x += 17) g.fillRect(x, 21, 2, 86);
+    g.fillStyle = '#3a3a3a'; g.fillRect(28, 26, 14, 6); g.fillRect(86, 26, 14, 6);
+    g.strokeStyle = 'rgba(210,60,40,0.9)'; g.lineWidth = 3; g.strokeRect(18, 18, 92, 92);
+    grain(g, rnd, 260, 0.18);
 }
 
 function paintTeleporter(g, rnd) {

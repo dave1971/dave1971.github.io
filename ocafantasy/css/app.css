@@ -782,3 +782,28 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-pad .gg-btn { padding: 4px 0; }
 .gg-crawl-help summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .gg-crawl-help p { margin: 4px 0 0; }
+
+/* La Spirale, trappole (1.70.0): avviso rosso, simboli sulla mappa e il D20 in alto a destra. */
+.gg-crawl-alert.trap { color: #ffd0c0; border-color: #d0402a; box-shadow: 0 0 28px rgba(208,64,42,.6); }
+.gg-am-trap { fill: #d0402a; }
+.gg-am-trap.half { fill: #e09a30; }
+.gg-am-pit { fill: #050505; stroke: #d0402a; stroke-width: 1.4; }
+.gg-crawl-die { position: absolute; top: 8px; right: 10px; width: 80px; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: flex-end; }
+.gg-crawl-die svg { width: 80px; height: 80px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.8)); }
+.gg-die-body { transform-origin: 0 0; animation: gg-die-idle 16s linear infinite; }
+.gg-die-out { fill: rgba(28,22,40,.88); stroke: var(--gold); stroke-width: 2.4; stroke-linejoin: round; }
+.gg-die-face { fill: rgba(70,52,110,.9); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.gg-die-edge { stroke: rgba(201,162,39,.55); stroke-width: 1.2; fill: none; }
+.gg-die-num { fill: #f4e7c0; font: 700 15px/1 system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; }
+.gg-crawl-die.rolling .gg-die-body { animation: gg-die-spin .22s linear infinite; }
+.gg-crawl-die.landed .gg-die-body { animation: gg-die-land .35s ease-out; }
+.gg-crawl-die.landed .gg-die-num { font-size: 19px; }
+.gg-crawl-die.ok .gg-die-num { fill: #8ff0a8; }
+.gg-crawl-die.ko .gg-die-num { fill: #ff8a78; }
+.gg-crawl-die.crit .gg-die-out { stroke: #ffe08a; stroke-width: 3.4; }
+.gg-crawl-die.crit .gg-die-num { fill: #ffe08a; }
+.gg-die-rolls { list-style: none; margin: 2px 0 0; padding: 4px 8px; white-space: nowrap; font-size: 12px; line-height: 1.45; color: var(--ink);
+  background: rgba(0,0,0,.6); border: 1px solid var(--line); border-radius: 8px; text-align: right; }
+@keyframes gg-die-idle { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes gg-die-spin { from { transform: rotate(0deg) scale(1.08); } to { transform: rotate(360deg) scale(1.08); } }
+@keyframes gg-die-land { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
