@@ -915,3 +915,6 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-ini-cursor { position: absolute; left: -7px; width: 140px; height: 3px; margin-top: -1px; background: #ffe08a; box-shadow: 0 0 8px 2px rgba(255,224,138,.8);
   animation: gg-ini-sweep 1.8s linear forwards; }
 @keyframes gg-ini-sweep { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+/* La Spirale (1.74.0): la riga in fondo al pannello (musica, salva, carica, risali) va a capo se non ci sta. */
+.gg-crawl-side .gg-crawl-acts { flex-wrap: wrap; }
+.gg-crawl-side .gg-crawl-acts > .gg-btn { flex: 1 1 auto; }
