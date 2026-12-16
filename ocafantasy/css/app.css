@@ -711,6 +711,15 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 /* La Spirale, fase 3b (1.66.0): azioni del round, oggetti fuori dal combattimento. */
 .gg-crawl-act { display: inline-flex; align-items: center; gap: 4px; }
 .gg-crawl-act.gear { border-color: #6fae6a; }
+.gg-crawl-act.next { box-shadow: 0 0 0 2px #ffe08a, 0 0 10px 2px rgba(255,224,138,.6); }
+.gg-crawl-mode { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+.gg-crawl-mode .gg-btn { font-size: 12px; padding: 3px 8px; }
+.gg-crawl-next { color: #ffe08a; }
+.gg-tactics { width: min(520px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.gg-tactics-mode { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
+.gg-tactics-mode label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.gg-tactics-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.gg-tactics-row select { font: inherit; font-size: 13px; max-width: 260px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .gg-crawl-act select { font: inherit; font-size: 12px; max-width: 170px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .gg-crawl-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .gg-crawl-gear .gg-btn { padding: 3px 8px; font-size: 12px; }
@@ -915,6 +924,8 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-ini-mark img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .gg-ini-cursor { position: absolute; left: -7px; width: 140px; height: 3px; margin-top: -1px; background: #ffe08a; box-shadow: 0 0 8px 2px rgba(255,224,138,.8);
   animation: gg-ini-sweep 1.8s linear forwards; }
+.gg-ini-cursor.step { animation: none; transition: top .35s ease-out; }
+.gg-ini-mark.next { box-shadow: 0 0 0 2px #ffe08a, 0 0 8px 2px rgba(255,224,138,.8); z-index: 2; }
 @keyframes gg-ini-sweep { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 /* La Spirale (1.74.0): la riga in fondo al pannello (musica, salva, carica, risali) va a capo se non ci sta. */
 .gg-crawl-side .gg-crawl-acts { flex-wrap: wrap; }
