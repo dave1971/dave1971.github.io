@@ -44,7 +44,9 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
-        trap: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit)
+        trap: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
+        sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
+        wallTrap: makeTexture(paintWallTrap)
     };
     glyphTex = {};
     spriteBuf = gl.createBuffer();
@@ -184,9 +186,9 @@ function setLevel(rows) {
     rowsNow = rows;
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNh'.includes(c);
-    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked' };
-    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', ',': 'trapHalf', _: 'pit' };
+    const solid = c => '#KkNhw'.includes(c);
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap' };
+    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', ',': 'trapHalf', _: 'pit', x: 'sprung', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -226,7 +228,7 @@ function setLevel(rows) {
 function setItems(list) {
     items = [];
     const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
-    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNh'.includes(rowsNow[y][x]);
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhw'.includes(rowsNow[y][x]);
     for (const it of list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
@@ -681,6 +683,41 @@ function paintPit(g, rnd) {
     g.fillStyle = '#3a3a3a'; g.fillRect(28, 26, 14, 6); g.fillRect(86, 26, 14, 6);
     g.strokeStyle = 'rgba(210,60,40,0.9)'; g.lineWidth = 3; g.strokeRect(18, 18, 92, 92);
     grain(g, rnd, 260, 0.18);
+}
+
+// Una trappola scattata (o disinnescata): la lastra abbassata, i dardi spezzati, segni di bruciato.
+function paintTrapSprung(g, rnd) {
+    paintFloor(g, rnd);
+    g.fillStyle = '#000'; g.fillRect(22, 22, 84, 84);
+    g.fillStyle = shade(80, 72, 64, 1); g.fillRect(25, 25, 78, 78);
+    g.strokeStyle = 'rgba(30,20,15,0.9)'; g.lineWidth = 3;
+    for (let i = 0; i < 7; i++) { const x = 30 + rnd() * 66, y = 30 + rnd() * 66, a = rnd() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); }
+    g.fillStyle = 'rgba(20,10,5,0.35)'; g.beginPath(); g.arc(64, 64, 30, 0, Math.PI * 2); g.fill();
+    grain(g, rnd, 260, 0.15);
+}
+
+// La botola aperta: un buco nero, il coperchio penzola.
+function paintPitOpen(g, rnd) {
+    paintFloor(g, rnd);
+    g.fillStyle = '#000'; g.fillRect(18, 18, 92, 92);
+    g.fillStyle = shade(96, 70, 46, 1); g.fillRect(18, 18, 92, 10);
+    g.fillStyle = 'rgba(40,30,20,0.9)'; g.fillRect(18, 28, 92, 4);
+}
+
+// La linea di una trappola a parete scoperta: una fila di piastrelle incrinate segnata di rosso.
+function paintTrapLine(g, rnd) {
+    paintFloor(g, rnd);
+    g.strokeStyle = 'rgba(210,60,40,0.85)'; g.lineWidth = 3; g.setLineDash([10, 7]);
+    g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 128); g.stroke();
+    g.setLineDash([]);
+}
+
+// Una bocca nel muro: il muro con una fila di fori scuri e un bordo rossastro.
+function paintWallTrap(g, rnd) {
+    paintWall(g, rnd);
+    g.fillStyle = 'rgba(120,30,20,0.35)'; g.fillRect(14, 50, 100, 28);
+    g.fillStyle = '#080505';
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(22 + i * 17, 64, 4.5, 0, Math.PI * 2); g.fill(); }
 }
 
 function paintTeleporter(g, rnd) {

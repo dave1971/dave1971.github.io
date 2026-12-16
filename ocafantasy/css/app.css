@@ -924,3 +924,46 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-cand.off { opacity: .5; border-style: dashed; }
 .gg-spi-req { color: #cdbcf5; margin: 2px 0 6px; }
 .gg-spi-why { display: block; margin-top: 4px; color: #ff9a8a; }
+
+/* La Spirale, trappole (1.76.0): segni sulla mappa (scattata, botola aperta, linea e bocche delle trappole a parete)
+   e gli effetti di quando scattano. */
+.gg-am-pit.open { fill: #000; stroke: #777; }
+.gg-am-sprung { stroke: #9a8f84; stroke-width: 1.6; fill: none; }
+.gg-am-trapline { fill: #d0402a; opacity: .8; }
+.gg-am-trapwall { fill: #d0402a; }
+.gg-fx-dart { height: 4px; width: 90px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), #e8e2d0 70%, #8a6b3a); opacity: 0;
+  animation: gg-fx-dart-l .45s linear forwards; }
+.gg-fx-dart.r { background: linear-gradient(270deg, rgba(255,255,255,0), #e8e2d0 70%, #8a6b3a); animation-name: gg-fx-dart-r; }
+@keyframes gg-fx-dart-l { 0% { left: -12%; opacity: 1; } 100% { left: 105%; opacity: 1; } }
+@keyframes gg-fx-dart-r { 0% { left: 105%; opacity: 1; } 100% { left: -12%; opacity: 1; } }
+.gg-fx-slash { top: 20%; width: 70%; height: 60%; border-radius: 50%; border-top: 6px solid rgba(240,240,255,.9); filter: drop-shadow(0 0 8px #fff); opacity: 0;
+  animation: gg-fx-slash-l .5s ease-out forwards; }
+.gg-fx-slash.l { left: -10%; }
+.gg-fx-slash.r { right: -10%; animation-name: gg-fx-slash-r; }
+@keyframes gg-fx-slash-l { 0% { transform: rotate(-60deg); opacity: 1; } 100% { transform: rotate(40deg); opacity: 0; } }
+@keyframes gg-fx-slash-r { 0% { transform: rotate(60deg); opacity: 1; } 100% { transform: rotate(-40deg); opacity: 0; } }
+.gg-fx-spike { bottom: 0; width: 7%; height: var(--h); background: linear-gradient(180deg, #e9e9ee, #6d6a70 60%, #2a272c);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); transform-origin: bottom; transform: scaleY(0); animation: gg-fx-spike 1.2s ease-out forwards; }
+@keyframes gg-fx-spike { 0% { transform: scaleY(0); } 12% { transform: scaleY(1.05); } 70% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(0); opacity: .6; } }
+.gg-fx-flame { bottom: -20px; width: 60px; height: var(--h); margin-left: -30px; border-radius: 50% 50% 20% 20%;
+  background: radial-gradient(ellipse at 50% 85%, #fff6c0 0, #ffb030 30%, #ff5a10 60%, rgba(200,30,0,0) 75%); filter: blur(2px); opacity: 0;
+  transform-origin: bottom; animation: gg-fx-flame 1.4s ease-out forwards; }
+@keyframes gg-fx-flame { 0% { transform: scaleY(.1); opacity: 0; } 20% { transform: scaleY(1.1); opacity: 1; } 50% { transform: scaleY(.85) scaleX(1.1); }
+  75% { transform: scaleY(1) scaleX(.9); opacity: .9; } 100% { transform: scaleY(.4); opacity: 0; } }
+.gg-fx-jet { top: 25%; width: 70%; height: 45%; filter: blur(3px); opacity: 0;
+  background: radial-gradient(ellipse at 0% 50%, #fff6c0 0, #ffb030 25%, #ff5a10 50%, rgba(200,30,0,0) 72%); animation: gg-fx-jet-l 1.4s ease-out forwards; }
+.gg-fx-jet.l { left: 0; transform-origin: left; }
+.gg-fx-jet.r { right: 0; transform-origin: right; background: radial-gradient(ellipse at 100% 50%, #fff6c0 0, #ffb030 25%, #ff5a10 50%, rgba(200,30,0,0) 72%); }
+@keyframes gg-fx-jet-l { 0% { transform: scaleX(0); opacity: 0; } 20% { transform: scaleX(1); opacity: 1; } 75% { opacity: .9; } 100% { transform: scaleX(.6); opacity: 0; } }
+.gg-fx-smoke.gas { background: radial-gradient(circle, rgba(150,230,80,.7), rgba(110,190,50,0) 70%); width: 200px; height: 200px; margin: -100px; }
+.gg-fx-fall { inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.95), rgba(0,0,0,0)); transform: translateY(100%); animation: gg-fx-fall 1.2s ease-in forwards; }
+@keyframes gg-fx-fall { 0% { transform: translateY(100%); } 60% { transform: translateY(0); } 100% { transform: translateY(0); opacity: 0; } }
+.gg-fx-bell { left: 50%; top: 14%; font-size: 64px; margin-left: -32px; filter: drop-shadow(0 0 12px rgba(255,80,40,.8)); animation: gg-fx-bell 1.6s ease-in-out forwards; }
+@keyframes gg-fx-bell { 0%, 100% { transform: rotate(0); opacity: 0; } 10% { opacity: 1; } 20% { transform: rotate(25deg); } 35% { transform: rotate(-25deg); }
+  50% { transform: rotate(18deg); } 65% { transform: rotate(-12deg); } 85% { transform: rotate(4deg); opacity: 1; } }
+/* Inventario (1.76.0): le frecce ai lati per passare all'eroe precedente / successivo. */
+.gg-inv-nav { position: fixed; top: 50%; transform: translateY(-50%); z-index: 52; width: 46px; height: 84px; border-radius: 12px; cursor: pointer;
+  font-size: 24px; color: var(--gold); background: rgba(20,16,28,.92); border: 1px solid var(--gold); box-shadow: 0 0 12px rgba(0,0,0,.7); }
+.gg-inv-nav:hover { background: rgba(60,46,20,.95); }
+.gg-inv-nav.prev { left: 10px; }
+.gg-inv-nav.next { right: 10px; }
