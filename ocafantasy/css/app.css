@@ -918,3 +918,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 /* La Spirale (1.74.0): la riga in fondo al pannello (musica, salva, carica, risali) va a capo se non ci sta. */
 .gg-crawl-side .gg-crawl-acts { flex-wrap: wrap; }
 .gg-crawl-side .gg-crawl-acts > .gg-btn { flex: 1 1 auto; }
+/* La Spirale (1.75.0): chi scende. Gli eroi lasciati in citta' sono sbiaditi; i requisiti dei capitoli. */
+.gg-spi-who { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; align-items: center; margin-bottom: 10px; }
+.gg-spi-who > span { grid-column: 1 / -1; }
+.gg-crawl-cand.off { opacity: .5; border-style: dashed; }
+.gg-spi-req { color: #cdbcf5; margin: 2px 0 6px; }
+.gg-spi-why { display: block; margin-top: 4px; color: #ff9a8a; }
