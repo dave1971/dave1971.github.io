@@ -715,6 +715,8 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-mode { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
 .gg-crawl-mode .gg-btn { font-size: 12px; padding: 3px 8px; }
 .gg-crawl-next { color: #ffe08a; }
+.gg-auto-on { animation: gg-auto-pulse 1.2s ease-in-out infinite; }
+@keyframes gg-auto-pulse { 50% { box-shadow: 0 0 0 3px rgba(255,224,138,.55); } }
 .gg-tactics { width: min(520px, 100%); display: flex; flex-direction: column; gap: 10px; }
 .gg-tactics-mode { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
 .gg-tactics-mode label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }

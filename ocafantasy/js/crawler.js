@@ -151,6 +151,7 @@ function apply(r) {
         setTimeout(() => v.classList.remove('gg-hurt'), 380);
     }
     if (r.fade) fadeT0 = performance.now();
+    if (typeof r.x !== 'number') return;           // comando ignorato (una finestra aperta, l'automatico fermato): la vista resta dov'e'
     const from = { ...cam };
     const to = { x: r.x + 0.5, z: r.y + 0.5, yaw: nearestYaw(cam.yaw, r.facing * Math.PI / 2) };
     if (r.mode === 'step') anim = { from, to, t0: performance.now(), dur: STEP_MS };
