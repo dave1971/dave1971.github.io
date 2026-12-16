@@ -888,6 +888,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   opacity: 0; animation: gg-fx-smoke 1.6s ease-out forwards; }
 @keyframes gg-fx-smoke { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(2.2) translateY(-30px); opacity: 0; } }
 .gg-am-figure { fill: #7fe0a0; }
+.gg-am-prop { fill: #6b5a44; stroke: #3a3024; stroke-width: 1; }   /* arredi che ingombrano (botti, casse, colonne...) */
 /* La Spirale, citta' (1.71.2): la barra dell'esperienza sotto quella dei PV. */
 .gg-spi-xp { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .gg-spi-xp-bar { display: block; height: 6px; background: #000; border-radius: 3px; overflow: hidden; }

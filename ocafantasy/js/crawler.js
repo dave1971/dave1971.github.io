@@ -8,6 +8,7 @@
 //
 // Pianta (DungeonLevel.Rows): # muro  . pavimento  D/d porta  G/g grata  L porta a chiave  > < scale
 //   P/p piastra alzata/premuta  K/k leva giu'/su  N nicchia  h muro incrinato  T teletrasporto
+//   arredi: B botti  C casse  I colonna  R macerie  A tavolo (solidi, in 3D)  b ossa  e pietrisco  u pozzanghera  f paglia (a terra)
 //
 // Mondo: la casella (x, y) occupa [x, x+1] in X e [y, y+1] in Z; muri alti 1, occhi a 0.5.
 // Nord = -Z (yaw 0), Est = +X (yaw 90 gradi).
@@ -46,7 +47,11 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
         trap: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
-        wallTrap: makeTexture(paintWallTrap)
+        wallTrap: makeTexture(paintWallTrap),
+        // gli arredi (1.78.0)
+        barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
+        pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
+        bones: makeTexture(paintBones), debris: makeTexture(paintDebris), puddle: makeTexture(paintPuddle), straw: makeTexture(paintStraw)
     };
     glyphTex = {};
     spriteBuf = gl.createBuffer();
@@ -213,13 +218,14 @@ function setLevel(rows) {
             if (nsPassage) quad(t, [x + m, lift, y + 0.5], [x + 1 - m, lift, y + 0.5], [x + 1 - m, 1 + lift, y + 0.5], [x + m, 1 + lift, y + 0.5]);
             else quad(t, [x + 0.5, lift, y + 1 - m], [x + 0.5, lift, y + m], [x + 0.5, 1 + lift, y + m], [x + 0.5, 1 + lift, y + 1 - m]);
         }
+        if ('BCIRAbeuf'.includes(c)) buildProp(c, x, y, g);
     }
     for (const m of meshes) gl.deleteBuffer(m.buf);
     meshes = Object.entries(groups).map(([k, v]) => {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        return { tex: k, buf, count: v.length / 5, cut: k === 'gate' ? 0.5 : 0, glow: k === 'tele' ? 0.55 : 0 };
+        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : 0 };
     });
 }
 
@@ -262,10 +268,112 @@ function glyph(ch) {
     return glyphTex[ch] = t;
 }
 
-// quattro vertici in senso antiorario (basso-sx, basso-dx, alto-dx, alto-sx) -> due triangoli con uv
-function quad(out, a, b, c, d) {
-    const v = [[...a, 0, 0], [...b, 1, 0], [...c, 1, 1], [...d, 0, 1]];
+// quattro vertici in senso antiorario (basso-sx, basso-dx, alto-dx, alto-sx) -> due triangoli con uv.
+// Ogni vertice: posizione, uv e normale (0,0,0 = nessuna: muri e pavimenti hanno la luce piatta di sempre).
+function quad(out, a, b, c, d, n = NO_NORMAL, su = 1, sv = 1) {
+    const v = [[...a, 0, 0, ...n], [...b, su, 0, ...n], [...c, su, sv, ...n], [...d, 0, sv, ...n]];
     for (const i of [0, 1, 2, 0, 2, 3]) out.push(...v[i]);
+}
+const NO_NORMAL = [0, 0, 0];
+function vtx(out, p, u, v, n) { out.push(p[0], p[1], p[2], u, v, n[0], n[1], n[2]); }
+
+// ------------------------------------------------------------------------------- gli arredi (1.78.0)
+// Quelli che ingombrano sono solidi veri (cilindri e scatole) illuminati dalla torcia; gli altri sono
+// disegnati sul pavimento. La disposizione cambia un poco da casella a casella, ma e' sempre la stessa.
+const DECALS = ['bones', 'debris', 'puddle', 'straw'];
+
+function buildProp(c, x, y, g) {
+    const rnd = rng(x * 7349 + y * 1931 + 17);
+    const flip = rnd() < 0.5;
+    const X = u => x + (flip ? 1 - u : u), Z = v => y + v;
+    switch (c) {
+        case 'B': {                                         // tre botti panciute
+            for (const [u, v, h] of [[0.3, 0.3, 0.54], [0.7, 0.36, 0.5], [0.44, 0.72, 0.56]]) {
+                const hh = h + (rnd() - 0.5) * 0.06;
+                cylinder(g('barrel'), X(u), Z(v), [0.15, 0.178, 0.15], [0, hh / 2, hh], 14, 2);
+                disc(g('barrelTop'), X(u), Z(v), 0.15, hh, 14);
+            }
+            break;
+        }
+        case 'C': {                                         // casse, una sopra l'altra
+            const t = g('crate');
+            box(t, X(0.33), Z(0.35), 0.25, 0.25, 0, 0.5, (rnd() - 0.5) * 0.2);
+            box(t, X(0.76), Z(0.5), 0.16, 0.16, 0, 0.32, (rnd() - 0.5) * 0.5);
+            box(t, X(0.36), Z(0.36), 0.16, 0.16, 0.5, 0.82, (rnd() - 0.5) * 0.8);
+            box(t, X(0.45), Z(0.8), 0.13, 0.13, 0, 0.26, rnd());
+            break;
+        }
+        case 'I': {                                         // colonna: base, fusto e capitello
+            const t = g('pillar');
+            box(t, x + 0.5, y + 0.5, 0.34, 0.34, 0, 0.08, 0);
+            cylinder(t, x + 0.5, y + 0.5, [0.25, 0.23, 0.25], [0.08, 0.5, 0.92], 16, 3);
+            box(t, x + 0.5, y + 0.5, 0.34, 0.34, 0.92, 1, 0);
+            break;
+        }
+        case 'R': {                                         // un cumulo di macerie: blocchi spezzati, piu' alti al centro
+            const t = g('rubble');
+            for (let i = 0; i < 16; i++) {
+                const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 0.36, s = 0.06 + rnd() * 0.09;
+                const top = Math.max(0.05, (0.46 - d) * (0.55 + rnd() * 0.5));
+                box(t, x + 0.5 + Math.cos(a) * d, y + 0.5 + Math.sin(a) * d, s, s * (0.6 + rnd() * 0.7), 0, top, rnd() * 3, 3);
+            }
+            for (let i = 0; i < 5; i++) {                   // qualche pietra caduta sopra, storta
+                const a = rnd() * Math.PI * 2, d = rnd() * 0.15, s = 0.05 + rnd() * 0.06, y0 = 0.22 + rnd() * 0.14;
+                box(t, x + 0.5 + Math.cos(a) * d, y + 0.5 + Math.sin(a) * d, s, s * 0.8, y0, y0 + s * 1.2, rnd() * 3, 3);
+            }
+            break;
+        }
+        case 'A': {                                         // un tavolo
+            const t = g('wood'), a = (rnd() - 0.5) * 0.3, ca = Math.cos(a), sa = Math.sin(a);
+            box(t, x + 0.5, y + 0.5, 0.38, 0.27, 0.42, 0.48, a);
+            for (const [lx, lz] of [[-0.32, -0.21], [0.32, -0.21], [-0.32, 0.21], [0.32, 0.21]])
+                box(t, x + 0.5 + lx * ca - lz * sa, y + 0.5 + lx * sa + lz * ca, 0.03, 0.03, 0, 0.42, a);
+            box(t, x + 0.5 + 0.1, y + 0.5 + (flip ? 0.38 : -0.38), 0.11, 0.09, 0, 0.26, a);    // uno sgabello
+            break;
+        }
+        default: {                                          // a terra: ossa, pietrisco, pozzanghera, paglia
+            const tex = { b: 'bones', e: 'debris', u: 'puddle', f: 'straw' }[c], m = 0.04, h = 0.006;
+            const k = [[x + m, y + 1 - m], [x + 1 - m, y + 1 - m], [x + 1 - m, y + m], [x + m, y + m]];
+            const r = Math.floor(rnd() * 4), p = i => { const q = k[(i + r) % 4]; return [q[0], h, q[1]]; };
+            quad(g(tex), p(0), p(1), p(2), p(3), [0, 1, 0]);
+        }
+    }
+}
+
+// Una scatola centrata in (cx, cz), mezza larghezza hw e mezza profondita' hd, da y0 a y1, ruotata di a.
+// tile = la texture si ripete secondo la misura (pietre, macerie) invece di stirarsi su ogni faccia (casse).
+function box(out, cx, cz, hw, hd, y0, y1, a, tile = 0) {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const P = (u, v, yy) => [cx + u * ca - v * sa, yy, cz + u * sa + v * ca];
+    const N = (u, v) => [u * ca - v * sa, 0, u * sa + v * ca];
+    const W = tile ? 2 * hw * tile : 1, D = tile ? 2 * hd * tile : 1, H = tile ? (y1 - y0) * tile : 1;
+    quad(out, P(-hw, hd, y1), P(hw, hd, y1), P(hw, -hd, y1), P(-hw, -hd, y1), [0, 1, 0], W, D);
+    quad(out, P(-hw, hd, y0), P(hw, hd, y0), P(hw, hd, y1), P(-hw, hd, y1), N(0, 1), W, H);
+    quad(out, P(hw, -hd, y0), P(-hw, -hd, y0), P(-hw, -hd, y1), P(hw, -hd, y1), N(0, -1), W, H);
+    quad(out, P(-hw, -hd, y0), P(-hw, hd, y0), P(-hw, hd, y1), P(-hw, -hd, y1), N(-1, 0), D, H);
+    quad(out, P(hw, hd, y0), P(hw, -hd, y0), P(hw, -hd, y1), P(hw, hd, y1), N(1, 0), D, H);
+}
+
+// Il fianco di un cilindro ad anelli (raggi rs alle altezze ys): uRep = quante volte gira la texture.
+function cylinder(out, cx, cz, rs, ys, n, uRep) {
+    const span = ys[ys.length - 1] - ys[0];
+    for (let k = 0; k + 1 < ys.length; k++)
+        for (let i = 0; i < n; i++) {
+            const pts = [[k, i], [k, i + 1], [k + 1, i + 1], [k, i], [k + 1, i + 1], [k + 1, i]];
+            for (const [kk, ii] of pts) {
+                const a = ii / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+                vtx(out, [cx + rs[kk] * ca, ys[kk], cz + rs[kk] * sa], ii / n * uRep, (ys[kk] - ys[0]) / span, [ca, 0, sa]);
+            }
+        }
+}
+
+function disc(out, cx, cz, r, y, n) {
+    for (let i = 0; i < n; i++) {
+        const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+        vtx(out, [cx, y, cz], 0.5, 0.5, [0, 1, 0]);
+        vtx(out, [cx + r * Math.cos(a0), y, cz + r * Math.sin(a0)], 0.5 + 0.5 * Math.cos(a0), 0.5 + 0.5 * Math.sin(a0), [0, 1, 0]);
+        vtx(out, [cx + r * Math.cos(a1), y, cz + r * Math.sin(a1)], 0.5 + 0.5 * Math.cos(a1), 0.5 + 0.5 * Math.sin(a1), [0, 1, 0]);
+    }
 }
 
 function loadSprite(s, url) {
@@ -372,9 +480,11 @@ function frame(now) {
 function draw(buf, count) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.enableVertexAttribArray(prog.aPos);
-    gl.vertexAttribPointer(prog.aPos, 3, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribPointer(prog.aPos, 3, gl.FLOAT, false, 32, 0);
     gl.enableVertexAttribArray(prog.aUv);
-    gl.vertexAttribPointer(prog.aUv, 2, gl.FLOAT, false, 20, 12);
+    gl.vertexAttribPointer(prog.aUv, 2, gl.FLOAT, false, 32, 12);
+    gl.enableVertexAttribArray(prog.aNorm);
+    gl.vertexAttribPointer(prog.aNorm, 3, gl.FLOAT, false, 32, 20);
     gl.drawArrays(gl.TRIANGLES, 0, count);
 }
 
@@ -392,21 +502,23 @@ function resize() {
 
 function buildProgram() {
     const vs = `
-        attribute vec3 aPos; attribute vec2 aUv;
+        attribute vec3 aPos; attribute vec2 aUv; attribute vec3 aNorm;
         uniform mat4 uMvp;
-        varying vec2 vUv; varying vec3 vWorld;
-        void main() { vUv = aUv; vWorld = aPos; gl_Position = uMvp * vec4(aPos, 1.0); }`;
+        varying vec2 vUv; varying vec3 vWorld; varying vec3 vNorm;
+        void main() { vUv = aUv; vWorld = aPos; vNorm = aNorm; gl_Position = uMvp * vec4(aPos, 1.0); }`;
     // la torcia: luce calda che cala con la distanza, nero in fondo al corridoio
     const fs = `
         precision mediump float;
         uniform sampler2D uTex; uniform vec3 uEye; uniform float uLight; uniform float uCut;
         uniform float uSprite; uniform float uGlow; uniform float uFade; uniform float uFlash;
-        varying vec2 vUv; varying vec3 vWorld;
+        varying vec2 vUv; varying vec3 vWorld; varying vec3 vNorm;
         void main() {
             vec4 c = texture2D(uTex, vUv);
             if (c.a < uCut) discard;
             float d = distance(vWorld, uEye);
             float l = pow(clamp(1.0 - d / 6.2, 0.0, 1.0), 1.25) * uLight + 0.035;
+            // gli arredi hanno una normale: le facce rivolte alla torcia sono piu' chiare, quelle di sbieco piu' scure
+            if (dot(vNorm, vNorm) > 0.25) l *= 0.42 + 0.58 * max(dot(normalize(vNorm), normalize(uEye - vWorld)), 0.0);
             if (uSprite > 0.5) l = min(1.0, l * 1.35 + 0.05);    // creature e oggetti un po' piu' in luce delle pareti
             vec3 col = c.rgb * l * vec3(1.0, 0.86, 0.66);
             col = max(col, c.rgb * uGlow);                         // il teletrasporto brilla di luce sua
@@ -422,7 +534,7 @@ function buildProgram() {
     }
     gl.linkProgram(p);
     return {
-        p, aPos: gl.getAttribLocation(p, 'aPos'), aUv: gl.getAttribLocation(p, 'aUv'),
+        p, aPos: gl.getAttribLocation(p, 'aPos'), aUv: gl.getAttribLocation(p, 'aUv'), aNorm: gl.getAttribLocation(p, 'aNorm'),
         uMvp: gl.getUniformLocation(p, 'uMvp'), uTex: gl.getUniformLocation(p, 'uTex'), uEye: gl.getUniformLocation(p, 'uEye'),
         uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut'),
         uSprite: gl.getUniformLocation(p, 'uSprite'), uGlow: gl.getUniformLocation(p, 'uGlow'), uFade: gl.getUniformLocation(p, 'uFade'), uFlash: gl.getUniformLocation(p, 'uFlash')
@@ -729,5 +841,146 @@ function paintTeleporter(g, rnd) {
     for (let i = 0; i < 90; i++) {
         g.fillStyle = `rgba(200,220,255,${0.3 + rnd() * 0.6})`;
         g.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 2, 2);
+    }
+}
+
+// ---- gli arredi (1.78.0) ----------------------------------------------------------------------------
+
+function paintBarrel(g, rnd) {
+    for (let px = 0; px < 128; px += 16) {                                  // doghe
+        g.fillStyle = shade(122, 78, 42, 0.75 + rnd() * 0.35);
+        g.fillRect(px, 0, 16, 128);
+        g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(px, 0, 1, 128);
+        for (let i = 0; i < 5; i++) {
+            g.fillStyle = 'rgba(50,25,10,0.35)';
+            g.fillRect(px + 3 + Math.floor(rnd() * 10), Math.floor(rnd() * 128), 1, 12 + Math.floor(rnd() * 30));
+        }
+    }
+    for (const by of [14, 56, 104]) {                                        // cerchi di ferro
+        g.fillStyle = '#34343a'; g.fillRect(0, by, 128, 9);
+        g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, by, 128, 2);
+        g.fillStyle = 'rgba(120,60,30,0.35)';                                // ruggine
+        for (let i = 0; i < 8; i++) g.fillRect(Math.floor(rnd() * 128), by + 2 + Math.floor(rnd() * 6), 3, 2);
+    }
+    grain(g, rnd, 500, 0.12);
+}
+
+function paintBarrelTop(g, rnd) {
+    g.fillStyle = '#2c2a2e'; g.fillRect(0, 0, 128, 128);                   // il cerchio di ferro sul bordo
+    g.save(); g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.clip();
+    for (let py = 0; py < 128; py += 18) {                                   // assi del coperchio
+        g.fillStyle = shade(140, 94, 52, 0.75 + rnd() * 0.3);
+        g.fillRect(0, py, 128, 18);
+        g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, py, 128, 1);
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.stroke();
+    grain(g, rnd, 300, 0.12);
+}
+
+function paintCrate(g, rnd) {
+    for (let py = 0; py < 128; py += 21) {                                   // assi orizzontali
+        g.fillStyle = shade(160, 116, 66, 0.78 + rnd() * 0.3);
+        g.fillRect(0, py, 128, 21);
+        g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(0, py, 128, 1);
+        for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(70,40,15,0.3)'; g.fillRect(Math.floor(rnd() * 128), py + 4 + Math.floor(rnd() * 14), 18 + Math.floor(rnd() * 30), 1); }
+    }
+    g.strokeStyle = shade(96, 64, 32, 1); g.lineWidth = 14;                  // cornice e traversa
+    g.strokeRect(7, 7, 114, 114);
+    g.beginPath(); g.moveTo(10, 118); g.lineTo(118, 10); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.strokeRect(14, 14, 100, 100);
+    g.fillStyle = '#2a2a2a';                                                 // chiodi
+    for (const [nx, ny] of [[7, 7], [121, 7], [7, 121], [121, 121], [64, 7], [64, 121], [7, 64], [121, 64]]) g.fillRect(nx - 2, ny - 2, 4, 4);
+    grain(g, rnd, 600, 0.12);
+}
+
+function paintPillar(g, rnd) {
+    g.fillStyle = '#3a3530'; g.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 4; row++) {                                      // rocchi di pietra
+        const k = 0.8 + rnd() * 0.3;
+        g.fillStyle = shade(140, 132, 120, k); g.fillRect(0, row * 32 + 1, 128, 30);
+        g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, row * 32 + 1, 128, 3);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, row * 32 + 27, 128, 3);
+    }
+    for (let px = 0; px < 128; px += 16) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(px, 0, 3, 128); }   // scanalature
+    grain(g, rnd, 1200, 0.16);
+}
+
+function paintRubble(g, rnd) {
+    g.fillStyle = '#4a443d'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) {                                           // sassi e frammenti
+        g.fillStyle = shade(120, 110, 98, 0.55 + rnd() * 0.6);
+        const cx = rnd() * 128, cy = rnd() * 128, r = 4 + rnd() * 12;
+        g.beginPath();
+        for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + rnd() * 0.5, rr = r * (0.6 + rnd() * 0.5); g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+        g.closePath(); g.fill();
+    }
+    g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1;
+    for (let i = 0; i < 10; i++) { g.beginPath(); g.moveTo(rnd() * 128, rnd() * 128); g.lineTo(rnd() * 128, rnd() * 128); g.stroke(); }
+    grain(g, rnd, 1400, 0.2);
+}
+
+function paintWood(g, rnd) {
+    for (let py = 0; py < 128; py += 16) {
+        g.fillStyle = shade(98, 62, 34, 0.75 + rnd() * 0.3);
+        g.fillRect(0, py, 128, 16);
+        g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, py, 128, 1);
+        for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(40,20,8,0.35)'; g.fillRect(Math.floor(rnd() * 128), py + 3 + Math.floor(rnd() * 11), 20 + Math.floor(rnd() * 40), 1); }
+    }
+    grain(g, rnd, 500, 0.12);
+}
+
+// a terra: sfondo trasparente (si vede il pavimento)
+function bone(g, x0, y0, x1, y1, w) {
+    g.strokeStyle = '#d8d0bc'; g.lineWidth = w; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.fillStyle = '#e4dcc8';
+    for (const [x, y] of [[x0, y0], [x1, y1]]) {
+        const a = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, d = w * 0.55;
+        g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, w * 0.65, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(x - Math.cos(a) * d, y - Math.sin(a) * d, w * 0.65, 0, Math.PI * 2); g.fill();
+    }
+}
+
+function paintBones(g, rnd) {
+    bone(g, 14, 26, 70, 42, 10); bone(g, 48, 100, 112, 74, 10); bone(g, 24, 70, 40, 116, 8); bone(g, 86, 14, 116, 42, 8);
+    g.fillStyle = '#e8e0cc';                                                  // un teschio
+    g.beginPath(); g.arc(76, 58, 19, 0, Math.PI * 2); g.fill();
+    g.fillRect(66, 68, 20, 13);
+    g.fillStyle = '#1a1410';
+    g.beginPath(); g.arc(69, 56, 5.5, 0, Math.PI * 2); g.arc(84, 56, 5.5, 0, Math.PI * 2); g.fill();
+    g.fillRect(69, 74, 3, 7); g.fillRect(75, 74, 3, 7); g.fillRect(81, 74, 3, 7);
+}
+
+function paintDebris(g, rnd) {
+    for (let i = 0; i < 26; i++) {
+        g.fillStyle = shade(120, 112, 100, 0.5 + rnd() * 0.6);
+        const cx = 14 + rnd() * 100, cy = 14 + rnd() * 100, r = 2 + rnd() * 7;
+        g.beginPath();
+        for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + rnd(), rr = r * (0.6 + rnd() * 0.5); g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+        g.closePath(); g.fill();
+    }
+}
+
+function paintPuddle(g, rnd) {
+    const water = g.createRadialGradient(64, 66, 6, 64, 66, 56);              // acqua scura, piu' chiara verso il bordo
+    water.addColorStop(0, 'rgba(38,58,66,0.95)'); water.addColorStop(1, 'rgba(70,92,96,0.9)');
+    g.fillStyle = water;
+    g.beginPath(); g.ellipse(64, 66, 52, 36, 0.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(36, 40, 20, 14, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(30,26,22,0.9)'; g.lineWidth = 3;                   // il bordo bagnato
+    g.beginPath(); g.ellipse(64, 66, 52, 36, 0.3, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(170,195,205,0.95)'; g.lineWidth = 2;               // riflessi
+    for (let i = 0; i < 5; i++) { const y = 46 + rnd() * 40, x = 34 + rnd() * 50; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 10 + rnd() * 16, y - 2); g.stroke(); }
+}
+
+function paintStraw(g, rnd) {
+    g.lineWidth = 2; g.lineCap = 'round';
+    for (let i = 0; i < 160; i++) {
+        const a = rnd() * Math.PI, d = rnd() * 46, b = rnd() * Math.PI * 2;
+        const cx = 64 + Math.cos(b) * d, cy = 64 + Math.sin(b) * d * 0.8, l = 8 + rnd() * 14;
+        g.strokeStyle = shade(212, 178, 92, 0.6 + rnd() * 0.45);
+        g.beginPath(); g.moveTo(cx - Math.cos(a) * l, cy - Math.sin(a) * l); g.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); g.stroke();
     }
 }
