@@ -108,6 +108,7 @@ function setCreatures(list, animate) {
         s.x = c.x; s.y = c.y; s.gi = c.gi || 0; s.gn = c.gn || 1;
         s.tint = c.tint || 0;                                              // figure ferite: arrossate
         if (typeof c.lift === 'number') s.lift = c.lift;                   // ...e piu' in basso (a terra)
+        if (typeof c.w === 'number' && c.w > 0 && s.w !== c.w) { s.w = c.w; if (s.tex && spriteTex[c.url]) s.h = s.w * spriteTex[c.url].ratio; }   // immagini frontali: larghezza propria
         if (!s.tex) loadSprite(s, c.url);
         return s;
     });
