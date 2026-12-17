@@ -1006,3 +1006,25 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-tavern-cand span { flex: 1; }
 .gg-tavern-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .gg-tavern-opts small { opacity: .75; }
+/* Il tutorial guidato (1.83.0, js/tutorial.js): tutto sfumato tranne il "foro" sul tasto da usare */
+.gg-tut { position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.gg-tut.on { opacity: 1; }
+.gg-tut:not(.on) * { pointer-events: none !important; }
+.gg-tut-shade { position: fixed; inset: 0; background: rgba(6, 4, 12, .72); }
+.gg-tut-frame { position: fixed; border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(6, 4, 12, .72), 0 0 0 3px #f2c14e, 0 0 22px 6px rgba(242, 193, 78, .55);
+    transition: left .35s ease, top .35s ease, width .35s ease, height .35s ease; animation: gg-tut-pulse 1.8s ease-in-out infinite; }
+@keyframes gg-tut-pulse { 0%, 100% { outline: 0 solid rgba(242, 193, 78, 0); } 50% { outline: 6px solid rgba(242, 193, 78, .25); } }
+.gg-tut-block { position: fixed; background: transparent; pointer-events: auto; }
+.gg-tut-bubble { position: fixed; width: min(380px, calc(100vw - 20px)); background: #1c1626; color: #f3ead8; border: 1px solid #f2c14e; border-radius: 12px;
+    padding: 12px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); pointer-events: auto; transition: left .35s ease, top .35s ease; z-index: 2; }
+.gg-tut-bubble p { margin: 6px 0 10px; font-size: 14px; line-height: 1.4; }
+.gg-tut-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.gg-tut-head b { color: #f2c14e; font-size: 15px; }
+.gg-tut-head small { opacity: .6; }
+.gg-tut-acts { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.gg-tut-skip { background: none; border: 0; color: #b9aecb; text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0; }
+.gg-tut-press { font-size: 13px; color: #f2c14e; }
+.gg-tut-pill { position: fixed; right: 12px; bottom: 12px; z-index: 1000; display: none; max-width: min(460px, calc(100vw - 24px)); background: #1c1626; color: #f3ead8;
+    border: 1px solid #f2c14e; border-radius: 10px; padding: 8px 12px; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+.gg-tut-pill.on { display: block; }
+.gg-tut-pill b { color: #f2c14e; }
