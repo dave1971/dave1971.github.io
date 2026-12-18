@@ -1039,3 +1039,28 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-title-slot-n { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(242, 193, 78, .18); color: #f2c14e; font-weight: 700; font-size: 13px; }
 .gg-title-slot-body { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.3; }
 .gg-title-slot .gg-btn { margin-top: 0; }
+/* Il dungeon personale (1.85.0): l'offerta dell'ostessa e il cantiere visto dall'alto */
+.gg-estate-art { display: block; width: 100%; max-width: 320px; aspect-ratio: 16 / 9; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); }
+.gg-estate-offers { display: flex; flex-direction: column; gap: 8px; }
+.gg-estate-offer .gg-btn { white-space: nowrap; }
+.gg-estate-offer { display: grid; grid-template-columns: minmax(160px, 240px) 1fr; gap: 10px; align-items: start; padding: 8px; border-radius: 8px; background: rgba(255, 255, 255, .05); }
+.gg-estate-offer p { margin: 4px 0 8px; }
+.gg-estate-hint { border-color: #f2c14e; }
+.gg-estate-btn { border-color: #f2c14e; }
+.gg-estate { width: min(760px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.gg-estate-head { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 12px; align-items: start; }
+.gg-estate-head h2 { margin: 0 0 4px; font-size: 18px; }
+.gg-estate-head p { margin: 2px 0; }
+.gg-estate-map { display: grid; gap: 1px; width: min(100%, 520px); margin: 0 auto; aspect-ratio: 1; background: #0c0a0e; padding: 4px; border-radius: 8px; }
+.gg-estate-cell { display: grid; place-items: center; aspect-ratio: 1; font-size: 13px; line-height: 1; border: 0; padding: 0; border-radius: 2px; overflow: hidden; }
+.gg-estate-cell.rock { background: #2a2622; }
+.gg-estate-cell.open { background: #8a7a60; }
+.gg-estate-cell.door { background: #a06a3a; }
+.gg-estate-map .gg-estate-cell.rock.dig { background: #3a332c; cursor: pointer; outline: 1px dashed rgba(242, 193, 78, .45); outline-offset: -2px; }
+.gg-estate-map .gg-estate-cell.rock.dig:hover { background: #5a4a34; }
+.gg-estate-map .gg-estate-cell.rock.dig.picked { background: #f2c14e; outline: 2px solid #fff3c4; }
+.gg-estate-cave .gg-estate-cell.open { background: #7a7466; } .gg-estate-cave .gg-estate-cell.rock { background: #3a3530; }
+.gg-estate-tower .gg-estate-cell.open { background: #8a8690; } .gg-estate-tower .gg-estate-cell.rock { background: #2c2a34; }
+.gg-estate-chapel .gg-estate-cell.open { background: #9a9282; } .gg-estate-chapel .gg-estate-cell.rock { background: #2e2a26; }
+.gg-estate-undercroft .gg-estate-cell.open { background: #6e6a64; } .gg-estate-undercroft .gg-estate-cell.rock { background: #221f1d; }
+@media (max-width: 560px) { .gg-estate-offer, .gg-estate-head { grid-template-columns: 1fr; } }
