@@ -33,15 +33,17 @@ const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
 
 // ----------------------------------------------------------------------------------------- API (Blazor)
 
-export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList) {
+export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList, theme) {
     dispose();
     canvas = canvasEl; dotnet = dotnetRef;
     gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
     if (!gl) return false;
     prog = buildProgram();
+    // il tema (1.86.0): pareti, pavimento e soffitto della proprieta' di un eroe; senza tema, il dungeon di sempre
+    const th = THEMES[theme] || {};
     textures = {
-        wall: makeTexture(paintWall), door: makeTexture(paintDoor), floor: makeTexture(paintFloor),
-        ceil: makeTexture(paintCeiling), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
+        wall: makeTexture(th.wall || paintWall), door: makeTexture(paintDoor), floor: makeTexture(th.floor || paintFloor),
+        ceil: makeTexture(th.ceil || paintCeiling), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
@@ -666,6 +668,137 @@ function paintCeiling(g, rnd) {
     }
     grain(g, rnd, 1200, 0.2);
 }
+
+// ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
+const THEMES = {
+    cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams },
+    cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock },
+    tower: { wall: paintWallAshlar, floor: paintFloorFlags, ceil: paintCeilAshlar },
+    chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault },
+    undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick }
+};
+
+// casetta: assi di legno verticali, una trave in alto, intonaco che si stacca
+function paintWallPlanks(g, rnd) {
+    for (let px = 0; px < 128; px += 16) {
+        g.fillStyle = shade(122, 86, 52, 0.75 + rnd() * 0.3); g.fillRect(px, 0, 16, 128);
+        g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(px, 0, 1, 128);
+        for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(50,28,12,0.35)'; g.fillRect(px + 3 + Math.floor(rnd() * 10), Math.floor(rnd() * 128), 1, 12 + Math.floor(rnd() * 26)); }
+        if (rnd() < 0.5) { g.fillStyle = '#2a1a0e'; g.beginPath(); g.arc(px + 8, 20 + rnd() * 90, 1.6, 0, Math.PI * 2); g.fill(); }
+    }
+    g.fillStyle = '#4a3020'; g.fillRect(0, 0, 128, 12); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(0, 0, 128, 2);
+    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(200,190,160,0.35)'; g.fillRect(rnd() * 100, 14 + rnd() * 30, 10 + rnd() * 18, 6 + rnd() * 10); }
+    grain(g, rnd, 700, 0.12);
+}
+function paintFloorBoards(g, rnd) {
+    for (let py = 0; py < 128; py += 16) {
+        const off = Math.floor(rnd() * 64);
+        g.fillStyle = shade(108, 74, 44, 0.7 + rnd() * 0.3); g.fillRect(0, py, 128, 16);
+        g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, py, 128, 1); g.fillRect(off, py, 1, 16); g.fillRect((off + 64) % 128, py, 1, 16);
+        for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(40,22,10,0.3)'; g.fillRect(Math.floor(rnd() * 128), py + 4 + Math.floor(rnd() * 8), 14 + Math.floor(rnd() * 20), 1); }
+    }
+    grain(g, rnd, 900, 0.12);
+}
+function paintCeilBeams(g, rnd) {
+    g.fillStyle = '#2a1e14'; g.fillRect(0, 0, 128, 128);
+    for (let px = 0; px < 128; px += 32) { g.fillStyle = shade(78, 52, 30, 0.8 + rnd() * 0.3); g.fillRect(px + 4, 0, 20, 128); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(px + 22, 0, 2, 128); }
+    grain(g, rnd, 800, 0.15);
+}
+
+// caverna: roccia irregolare, terra battuta con sassolini
+function paintWallRock(g, rnd) {
+    g.fillStyle = '#3a342c'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 46; i++) {
+        const k = 0.6 + rnd() * 0.5, r = 8 + rnd() * 18;
+        g.fillStyle = shade(112, 100, 84, k);
+        g.beginPath(); g.ellipse(rnd() * 128, rnd() * 128, r, r * (0.5 + rnd() * 0.5), rnd() * 3, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 8; i++) { g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(rnd() * 128, rnd() * 128); g.lineTo(rnd() * 128, rnd() * 128); g.stroke(); }
+    grain(g, rnd, 1600, 0.2);
+}
+function paintFloorDirt(g, rnd) {
+    g.fillStyle = '#4a3e30'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(30,22,14,${0.1 + rnd() * 0.2})`; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 6 + rnd() * 14, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = shade(130, 120, 104, 0.6 + rnd() * 0.5); g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 1 + rnd() * 2.5, 0, Math.PI * 2); g.fill(); }
+    grain(g, rnd, 1800, 0.18);
+}
+function paintCeilRock(g, rnd) { paintWallRock(g, rnd); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, 128, 128); }
+
+// torre: grandi conci grigi, lastre di pietra, muschio nelle fughe
+function paintWallAshlar(g, rnd) {
+    g.fillStyle = '#26262a'; g.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 4; row++) {
+        const off = row % 2 ? 32 : 0;
+        for (let bx = -64; bx < 128; bx += 64) {
+            g.fillStyle = shade(120, 120, 128, 0.7 + rnd() * 0.3);
+            g.fillRect(bx + off + 2, row * 32 + 2, 60, 28);
+            g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(bx + off + 2, row * 32 + 2, 60, 2);
+        }
+    }
+    for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(70,96,50,${0.2 + rnd() * 0.2})`; g.fillRect(rnd() * 128, Math.floor(rnd() * 4) * 32, 6 + rnd() * 16, 3); }
+    grain(g, rnd, 1300, 0.16);
+}
+function paintFloorFlags(g, rnd) {
+    g.fillStyle = '#1e1e22'; g.fillRect(0, 0, 128, 128);
+    const cells = [[0, 0, 70, 50], [72, 0, 56, 38], [72, 40, 56, 40], [0, 52, 44, 76], [46, 52, 24, 40], [46, 94, 82, 34], [72, 82, 56, 10]];
+    for (const [x, y, w, h] of cells) { g.fillStyle = shade(104, 104, 110, 0.7 + rnd() * 0.35); g.fillRect(x + 1, y + 1, w - 2, h - 2); }
+    grain(g, rnd, 1500, 0.16);
+}
+function paintCeilAshlar(g, rnd) { paintWallAshlar(g, rnd); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, 0, 128, 128); }
+
+// chiesa: calcare chiaro con una fascia dipinta sbiadita, pavimento a scacchi consumato, volta scura
+function paintWallLimestone(g, rnd) {
+    g.fillStyle = '#5a5448'; g.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 6; row++) {
+        const off = row % 2 ? 24 : 0, bh = 128 / 6;
+        for (let bx = -48; bx < 128; bx += 48) {
+            g.fillStyle = shade(176, 166, 146, 0.7 + rnd() * 0.25);
+            g.fillRect(bx + off + 1, row * bh + 1, 46, bh - 2);
+        }
+    }
+    g.fillStyle = 'rgba(120,40,40,0.35)'; g.fillRect(0, 54, 128, 8);
+    g.fillStyle = 'rgba(190,150,60,0.35)'; for (let x = 4; x < 128; x += 16) g.fillRect(x, 56, 6, 4);
+    for (let i = 0; i < 4; i++) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(rnd() * 128, 0); g.lineTo(rnd() * 128, 40 + rnd() * 80); g.stroke(); }
+    grain(g, rnd, 1200, 0.14);
+}
+function paintFloorChecker(g, rnd) {
+    for (let y = 0; y < 128; y += 32) for (let x = 0; x < 128; x += 32) {
+        const dark = ((x + y) / 32) % 2 === 1;
+        g.fillStyle = dark ? shade(60, 56, 52, 0.8 + rnd() * 0.3) : shade(170, 162, 146, 0.75 + rnd() * 0.25);
+        g.fillRect(x, y, 32, 32);
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y, 32, 1); g.fillRect(x, y, 1, 32);
+    }
+    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(40,36,30,0.35)'; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 5 + rnd() * 9, 0, Math.PI * 2); g.fill(); }
+    grain(g, rnd, 1400, 0.14);
+}
+function paintCeilVault(g, rnd) {
+    g.fillStyle = '#22201c'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = 'rgba(150,140,120,0.35)'; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 128); g.moveTo(128, 0); g.lineTo(0, 128); g.stroke();
+    grain(g, rnd, 1200, 0.18);
+}
+
+// sotterraneo: mattoni rossi piccoli e umidi, ciottoli bagnati
+function paintWallBrick(g, rnd) {
+    g.fillStyle = '#2a1e1a'; g.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 16; row++) {
+        const off = row % 2 ? 8 : 0;
+        for (let bx = -16; bx < 128; bx += 16) { g.fillStyle = shade(128, 62, 46, 0.65 + rnd() * 0.35); g.fillRect(bx + off + 1, row * 8 + 1, 14, 6); }
+    }
+    for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(20,30,30,${0.2 + rnd() * 0.2})`; g.fillRect(rnd() * 128, 0, 3 + rnd() * 6, 60 + rnd() * 68); }
+    grain(g, rnd, 1200, 0.16);
+}
+function paintFloorCobbles(g, rnd) {
+    g.fillStyle = '#16161a'; g.fillRect(0, 0, 128, 128);
+    for (let y = 6; y < 128; y += 12) for (let x = (y / 12) % 2 ? 6 : 0; x < 128; x += 13) {
+        g.fillStyle = shade(84, 84, 90, 0.6 + rnd() * 0.4);
+        g.beginPath(); g.ellipse(x + 6, y, 6, 5, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(180,200,220,0.12)'; g.fillRect(x + 3, y - 3, 4, 1);
+    }
+    g.fillStyle = 'rgba(60,80,110,0.25)'; g.beginPath(); g.ellipse(80, 90, 26, 10, 0.3, 0, Math.PI * 2); g.fill();
+    grain(g, rnd, 1000, 0.15);
+}
+function paintCeilBrick(g, rnd) { paintWallBrick(g, rnd); g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(0, 0, 128, 128); }
 
 function paintStairs(g, rnd) {
     paintFloor(g, rnd);

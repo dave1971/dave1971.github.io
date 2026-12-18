@@ -1064,3 +1064,11 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-chapel .gg-estate-cell.open { background: #9a9282; } .gg-estate-chapel .gg-estate-cell.rock { background: #2e2a26; }
 .gg-estate-undercroft .gg-estate-cell.open { background: #6e6a64; } .gg-estate-undercroft .gg-estate-cell.rock { background: #221f1d; }
 @media (max-width: 560px) { .gg-estate-offer, .gg-estate-head { grid-template-columns: 1fr; } }
+/* Il dungeon personale, Fase B (1.86.0): arredare dal cantiere e il giro in prima persona */
+.gg-estate-map button.gg-estate-cell { color: inherit; font: inherit; font-size: 13px; }
+.gg-estate-map button.gg-estate-cell.open { cursor: pointer; }
+.gg-estate-map button.gg-estate-cell.open:hover { filter: brightness(1.15); }
+.gg-estate-map .gg-estate-cell.open.picked { outline: 2px solid #f2c14e; outline-offset: -2px; }
+.gg-estate-props { display: flex; flex-wrap: wrap; gap: 6px; }
+.gg-estate-props .gg-btn { font-size: 12.5px; padding: 5px 9px; }
+.gg-estate-visit { margin-left: 10px; }
