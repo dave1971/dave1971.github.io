@@ -1116,3 +1116,25 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-showcase-recent { margin: .3rem 0; padding-left: 1.1rem; }
 .gg-showcase-rate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem; margin: 0 .4rem; }
 .gg-showcase-rate .gg-btn { padding: 2px 6px; color: #f3c74f; }
+
+/* ---- La Spirale insieme (1.92.0): sala d'attesa in citta', capofila e scelte del round ---- */
+.gg-spi-together { display: flex; flex-direction: column; gap: .5rem; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: .6rem; }
+.gg-spi-together p { margin: 0; }
+.gg-spi-tg-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.gg-spi-tg-row label { display: inline-flex; align-items: center; gap: .35rem; font-size: 13px; }
+.gg-spi-together .gg-input { font: inherit; font-size: 13px; padding: 4px 8px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.gg-spi-tg-code { width: 7.5em; text-transform: uppercase; letter-spacing: .15em; }
+.gg-spi-tg-codebig { font-size: 1.35em; letter-spacing: .2em; color: #f3c74f; }
+.gg-spi-tg-members { margin: 0; padding-left: 1.1rem; }
+.gg-spi-tg-members li.off { opacity: .6; }
+.gg-crawl-together { display: flex; flex-direction: column; gap: 4px; margin: -4px 0 8px; padding: 6px 8px; font-size: 13px; background: var(--panel-2); border-radius: 8px; }
+.gg-crawl-together .gg-input { font: inherit; font-size: 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.gg-crawl-player { margin-right: .5rem; }
+.gg-crawl-player.me { font-weight: 600; }
+.gg-crawl-player.off { opacity: .6; }
+.gg-crawl-owner { display: block; font-size: 10px; color: var(--muted); }
+.gg-crawl-owner.mine { color: #f3c74f; }
+.gg-crawl-act.other { cursor: default; flex-direction: column; align-items: flex-start; gap: 0; opacity: .85; }
+.gg-crawl-act.other.ready { border-color: #6fae6a; }
+.gg-crawl-act.other small { font-size: 10px; color: var(--muted); }
+.gg-crawl-wait { font-size: 12px; color: var(--muted); align-self: center; }

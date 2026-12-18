@@ -87,12 +87,21 @@ export function command(cmd) {
     dotnet.invokeMethodAsync('Command', cmd).then(apply).catch(e => console.error('La Spirale:', e)).finally(() => { busy = false; if (!anim) next(); });
 }
 
+// Insieme (fase 5): l'esito di una mossa arrivata dal server (anche di un altro giocatore). Se la vista sta
+// animando, aspetta la fine dell'animazione.
+let remoteQ = [];
+export function remote(r) {
+    if (!dotnet) return;
+    if (anim) { if (remoteQ.length < 8) remoteQ.push(r); return; }
+    apply(r);
+}
+
 export function dispose() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0; clearTimeout(animTimer);
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
-    onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false;
+    onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = [];
     gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {};
 }
 
@@ -173,7 +182,8 @@ function apply(r) {
 
 function finish() {
     cam = anim.to; anim = null;
-    if (!busy) next();
+    while (remoteQ.length && !anim) apply(remoteQ.shift());
+    if (!anim && !busy) next();
 }
 
 function next() {
