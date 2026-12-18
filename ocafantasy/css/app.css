@@ -1101,3 +1101,11 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-ready { padding: 8px 10px; border-radius: 8px; background: rgba(224, 90, 106, .08); border: 1px solid rgba(224, 90, 106, .35); font-size: 13px; }
 .gg-estate-ready.ok { background: rgba(120, 200, 120, .08); border-color: rgba(120, 200, 120, .45); }
 .gg-estate-ready ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* La Spirale, Fase E (1.90.0): il codice del dungeon e i dungeon degli altri */
+.gg-estate-share { margin-top: .6rem; }
+.gg-share-code { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: .78rem; word-break: break-all;
+    background: rgba(0,0,0,.35); color: inherit; border: 1px solid rgba(255,215,120,.35); border-radius: 6px; padding: .5rem; margin: .5rem 0; resize: vertical; }
+.gg-import { max-width: 640px; }
+.gg-import label { display: block; margin: .3rem 0 .6rem; }
+.gg-spi-guests .gg-btn + .gg-btn { margin-left: .4rem; }
