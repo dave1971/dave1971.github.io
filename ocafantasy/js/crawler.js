@@ -40,10 +40,13 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (!gl) return false;
     prog = buildProgram();
     // il tema (1.86.0): pareti, pavimento e soffitto della proprieta' di un eroe; senza tema, il dungeon di sempre
-    const th = THEMES[theme] || {};
+    // "torre:1" = il tema e lo stato della casa (1.87.0: 0 malandata = sporco e ragnatele, 2 bella = pulita e calda)
+    const [thName, thCond] = String(theme || '').split(':');
+    const th = THEMES[thName] || {}, cond = thCond === undefined ? 1 : Number(thCond);
+    const dress = p => (thName && THEMES[thName] ? dressed(p, cond) : p);
     textures = {
-        wall: makeTexture(th.wall || paintWall), door: makeTexture(paintDoor), floor: makeTexture(th.floor || paintFloor),
-        ceil: makeTexture(th.ceil || paintCeiling), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
+        wall: makeTexture(dress(th.wall || paintWall)), door: makeTexture(paintDoor), floor: makeTexture(dress(th.floor || paintFloor)),
+        ceil: makeTexture(dress(th.ceil || paintCeiling)), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
@@ -677,6 +680,26 @@ const THEMES = {
     chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault },
     undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick }
 };
+
+// Lo stato della casa sulle texture: malandata = macchie, crepe e ragnatele; bella = una luce calda e pulita.
+function dressed(paint, cond) {
+    const f = function (g, rnd) {
+        paint(g, rnd);
+        if (cond <= 0) {
+            for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(20,16,10,${0.18 + rnd() * 0.2})`; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 5 + rnd() * 16, 0, Math.PI * 2); g.fill(); }
+            g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1;
+            for (let i = 0; i < 4; i++) { let x = rnd() * 128, y = rnd() * 128; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * 30; y += rnd() * 18; g.lineTo(x, y); } g.stroke(); }
+            g.strokeStyle = 'rgba(220,220,220,0.28)';                                  // una ragnatela nell'angolo
+            for (let a = 0; a <= 4; a++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a * Math.PI / 8) * 40, Math.sin(a * Math.PI / 8) * 40); g.stroke(); }
+            for (const r of [12, 22, 32]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI / 2); g.stroke(); }
+        } else if (cond >= 2) {
+            g.fillStyle = 'rgba(255,214,150,0.10)'; g.fillRect(0, 0, 128, 128);
+            g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, 128, 64);
+        }
+    };
+    Object.defineProperty(f, 'name', { value: paint.name });
+    return f;
+}
 
 // casetta: assi di legno verticali, una trave in alto, intonaco che si stacca
 function paintWallPlanks(g, rnd) {

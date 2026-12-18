@@ -1072,3 +1072,20 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-props { display: flex; flex-wrap: wrap; gap: 6px; }
 .gg-estate-props .gg-btn { font-size: 12.5px; padding: 5px 9px; }
 .gg-estate-visit { margin-left: 10px; }
+/* Il dungeon personale, Fase C (1.87.0): schede del cantiere, arredi in prova, casa e forziere */
+.gg-estate-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.gg-estate-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: inherit; padding: 6px 12px; cursor: pointer; font: inherit; opacity: .7; }
+.gg-estate-tab.on { border-bottom-color: #f2c14e; opacity: 1; color: #f2c14e; }
+.gg-estate-map .gg-estate-cell.open.pending { box-shadow: inset 0 0 0 2px rgba(242, 193, 78, .8); }
+.gg-estate-pending { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(242, 193, 78, .1); border: 1px dashed rgba(242, 193, 78, .6); }
+.gg-estate-pending span { margin-right: auto; }
+.gg-estate-home, .gg-estate-chest { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.gg-estate-box { padding: 10px; border-radius: 8px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+.gg-estate-box h3 { margin: 0 0 6px; font-size: 15px; }
+.gg-estate-box p { margin: 4px 0 8px; }
+.gg-estate-train { display: flex; flex-wrap: wrap; gap: 6px; }
+.gg-estate-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.gg-estate-item img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; }
+.gg-estate-item span { flex: 1; font-size: 13px; }
+.gg-estate-item .gg-btn { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+.gg-estate-box select { font: inherit; font-size: 13px; }
