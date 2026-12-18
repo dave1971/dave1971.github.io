@@ -1089,3 +1089,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-item span { flex: 1; font-size: 13px; }
 .gg-estate-item .gg-btn { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
 .gg-estate-box select { font: inherit; font-size: 13px; }
+/* Il dungeon personale, Fase D (1.88.0): mostri e trappole nella pianta */
+.gg-estate-map button.gg-estate-cell.open.mon { background: #7a3a3a; }
+.gg-estate-map button.gg-estate-cell.open.trap { background: #6a5a2a; }
+.gg-estate-props .gg-small { align-self: center; }
