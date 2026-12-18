@@ -1109,3 +1109,10 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-import { max-width: 640px; }
 .gg-import label { display: block; margin: .3rem 0 .6rem; }
 .gg-spi-guests .gg-btn + .gg-btn { margin-left: .4rem; }
+
+/* La Spirale, Fase E seconda parte (1.91.0): la vetrina online */
+.gg-estate-showcase { margin-top: .6rem; }
+.gg-showcase { max-width: 760px; max-height: 88vh; overflow-y: auto; }
+.gg-showcase-recent { margin: .3rem 0; padding-left: 1.1rem; }
+.gg-showcase-rate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem; margin: 0 .4rem; }
+.gg-showcase-rate .gg-btn { padding: 2px 6px; color: #f3c74f; }
