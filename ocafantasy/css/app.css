@@ -1152,3 +1152,11 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-mode small { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .gg-spi-mode.on { border-color: #f2c14e; box-shadow: 0 0 0 1px rgba(242, 193, 78, .35); }
 .gg-spi-career-goal { color: #f2c14e; }
+
+/* ---- 1.97.0: l'Ankh nell'inventario: le invocazioni ---- */
+.gg-inv-ankh { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gg-inv-ankh li { display: flex; flex-direction: column; padding: 4px 8px; border-radius: 6px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
+.gg-inv-ankh li.on { border-color: rgba(242, 193, 78, .55); }
+.gg-inv-ankh li.off { opacity: .6; }
+.gg-inv-ankh small { color: var(--muted); font-size: 11.5px; }
+.gg-inv-ankh-note { margin: 4px 0; }
