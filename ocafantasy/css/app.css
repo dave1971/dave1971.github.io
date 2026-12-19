@@ -1281,3 +1281,12 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-book-menu b { color: #cdb2ff; }
 .gg-book-spell { display: flex; align-items: center; gap: 6px; }
 .gg-book-spell img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
+
+/* ---- 1.101.4: la cattura on/off fra i turni e l'Ankh ---- */
+.gg-die-capture { margin-top: 4px; padding: 2px 8px; border-radius: 999px; font: inherit; font-size: 11.5px; white-space: nowrap; cursor: pointer; pointer-events: auto;
+  background: rgba(20, 14, 8, .72); border: 1px solid rgba(255, 255, 255, .14); color: var(--muted); }
+.gg-die-capture b { margin-left: 2px; font-size: 10.5px; letter-spacing: .04em; }
+.gg-die-capture:hover:not(:disabled) { color: var(--ink); border-color: rgba(255, 255, 255, .3); }
+.gg-die-capture.on { color: #d8ffd0; border-color: rgba(120, 220, 110, .75); box-shadow: 0 0 8px rgba(120, 220, 110, .45); }
+.gg-die-capture.on b { color: #9cf08e; }
+.gg-die-capture:disabled { cursor: default; opacity: .6; }
