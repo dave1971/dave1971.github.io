@@ -1311,3 +1311,8 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* ---- 1.102.1: la formazione nella finestra della strategia ---- */
 .gg-tactics-formation .gg-crawl-party { margin-bottom: 4px; }
 .gg-tactics-formation .gg-crawl-slot:disabled { cursor: default; opacity: .6; }
+
+/* ---- 1.102.2: "A turni!" / "Carica!" sopra la cattura ---- */
+.gg-die-mode { font-weight: 700; }
+.gg-die-mode.charge { color: #ffd9a8; border-color: rgba(240, 150, 70, .75); box-shadow: 0 0 8px rgba(240, 150, 70, .35); }
+.gg-die-mode.step { color: #cfe6ff; border-color: rgba(110, 170, 240, .75); box-shadow: 0 0 8px rgba(110, 170, 240, .35); }
