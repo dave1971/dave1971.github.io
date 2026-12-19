@@ -1269,3 +1269,15 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-tavern-card img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
 .gg-tavern-card > div:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .gg-tavern-card-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+/* ---- 1.101.3: il Libro degli incantesimi del Mago sotto il contatore dei turni (come l'Ankh) ---- */
+.gg-die-book .gg-ankh-glyph { font-size: 17px; }
+.gg-die-book.ready .gg-ankh-glyph { color: inherit; text-shadow: 0 0 8px rgba(185, 140, 255, .9); filter: none; }
+.gg-die-book.used .gg-ankh-glyph { filter: grayscale(1) brightness(.6); }
+.gg-book-count { min-width: 16px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center;
+  background: rgba(185, 140, 255, .25); color: #e6d8ff; }
+.gg-die-book.used .gg-book-count { background: rgba(255, 255, 255, .08); color: #8a8378; }
+.gg-book-menu { border-color: rgba(185, 140, 255, .5); }
+.gg-book-menu b { color: #cdb2ff; }
+.gg-book-spell { display: flex; align-items: center; gap: 6px; }
+.gg-book-spell img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
