@@ -1255,3 +1255,17 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-market-hero img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .gg-market-hero.on { border-color: var(--accent, #f2c14e); color: var(--ink); box-shadow: 0 0 8px rgba(242, 193, 78, .35); }
 .gg-market-hero:hover { color: var(--ink); }
+
+/* ---- 1.101.2: la schermata iniziale, conferma prima di caricare uno slot della Spirale sopra quella in corso ---- */
+.gg-title-confirm { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 200px; text-align: right; }
+.gg-title-confirm small { color: #ffcf7a; line-height: 1.25; }
+.gg-slots-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: rgba(242, 193, 78, .12); border: 1px solid rgba(242, 193, 78, .35); color: var(--ink); }
+
+/* ---- 1.101.2: la Taverna, l'eroe al banco ---- */
+button.gg-tavern-hero { border: 1px solid transparent; color: var(--muted); font: inherit; cursor: pointer; }
+button.gg-tavern-hero:hover { color: var(--ink); }
+button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--ink); box-shadow: 0 0 8px rgba(242, 193, 78, .35); }
+.gg-tavern-card { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 6px 10px 6px 6px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.gg-tavern-card img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+.gg-tavern-card > div:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.gg-tavern-card-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
