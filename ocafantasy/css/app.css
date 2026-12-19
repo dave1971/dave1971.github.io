@@ -1172,3 +1172,6 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-rename-btn { border: none; background: none; cursor: pointer; font-size: 12px; padding: 0 4px; opacity: .6; }
 .gg-spi-rename-btn:hover:not(:disabled) { opacity: 1; }
 .gg-spi-rename-btn:disabled { cursor: default; opacity: .25; }
+
+/* ---- 1.99.3: il prigioniero dell'avventura ---- */
+.gg-crawl-prisoner { margin: -2px 0 8px; padding: 4px 8px; border-radius: 8px; background: rgba(242, 193, 78, .10); border: 1px solid rgba(242, 193, 78, .35); }
