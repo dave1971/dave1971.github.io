@@ -1191,9 +1191,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-ankh-pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 5px 1px var(--c); }
 .gg-die-ankh.used .gg-ankh-pips i { background: #4a443a; box-shadow: none; }
 /* il bagliore: l'Ankh si accende passando per i colori delle invocazioni sbloccate (--c1..--c4) */
-.gg-die-ankh.renewed { animation: gg-ankh-ring 2.4s ease-out 1; }
-.gg-die-ankh.renewed .gg-ankh-glyph { animation: gg-ankh-glyph 2.4s ease-out 1; }
-.gg-die-ankh.renewed .gg-ankh-pips i { animation: gg-ankh-pip .6s ease-out 3; }
+.gg-die-ankh.renewed { animation: gg-ankh-ring var(--dur, 2.4s) ease-out 1; }
+.gg-die-ankh.renewed .gg-ankh-glyph { animation: gg-ankh-glyph var(--dur, 2.4s) ease-out 1; }
+.gg-die-ankh.renewed .gg-ankh-pips i { animation: gg-ankh-pip .65s ease-out var(--d, 0ms) 2; }
 @keyframes gg-ankh-ring {
   0%   { box-shadow: 0 0 0 0 transparent; }
   15%  { box-shadow: 0 0 18px 6px var(--c1); border-color: var(--c1); }
@@ -1211,3 +1211,14 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   100% { transform: scale(1); }
 }
 @keyframes gg-ankh-pip { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.7); } }
+
+/* ---- 1.99.9: un bagliore per ogni invocazione che torna disponibile (anello + ☥ fantasma nel suo colore, in sequenza) ---- */
+.gg-ankh-glyph-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.gg-ankh-burst { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  border: 2px solid var(--c); box-shadow: 0 0 10px 3px var(--c), inset 0 0 6px 1px var(--c); pointer-events: none; opacity: 0;
+  animation: gg-ankh-burst .9s ease-out forwards; }
+.gg-ankh-ghost { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 20px; line-height: 1; font-weight: 700;
+  color: var(--c); text-shadow: 0 0 12px var(--c), 0 0 4px var(--c); pointer-events: none; opacity: 0;
+  animation: gg-ankh-ghost .9s ease-out forwards; }
+@keyframes gg-ankh-burst { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(3.4); } }
+@keyframes gg-ankh-ghost { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-18px) scale(1.9); } }
