@@ -1320,3 +1320,9 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* ---- 1.102.3: il combattimento automatico nella colonna sotto i turni ---- */
 .gg-die-auto { color: #ffc9c0; border-color: rgba(220, 80, 60, .55); }
 .gg-die-auto.on { color: #fff; border-color: rgba(255, 224, 138, .8); box-shadow: 0 0 8px rgba(255, 224, 138, .5); }
+
+/* ---- 1.102.5: un pulsante solo per il combattimento automatico (il modo + ⇄ per cambiarlo) ---- */
+.gg-die-auto-split { display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; cursor: default; }
+.gg-die-auto-split button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; padding: 2px 8px; }
+.gg-die-auto-split .gg-die-auto-swap { padding: 2px 6px; border-left: 1px solid rgba(220, 80, 60, .45); }
+.gg-die-auto-split button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
