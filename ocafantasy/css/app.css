@@ -1307,3 +1307,7 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-power-wait { font-size: 10.5px; font-weight: 400; color: var(--muted); margin-left: 4px; }
 .gg-ankh-row.wait .gg-ankh-power { opacity: .7; }
 .gg-book-spell.wait span { opacity: .75; }
+
+/* ---- 1.102.1: la formazione nella finestra della strategia ---- */
+.gg-tactics-formation .gg-crawl-party { margin-bottom: 4px; }
+.gg-tactics-formation .gg-crawl-slot:disabled { cursor: default; opacity: .6; }
