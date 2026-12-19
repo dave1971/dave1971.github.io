@@ -201,7 +201,7 @@ function nearestYaw(cur, target) {
 const KEYS = {
     KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
     KeyA: 'left', KeyD: 'right', KeyQ: 'turnLeft', ArrowLeft: 'turnLeft', KeyE: 'turnRight', ArrowRight: 'turnRight',
-    Space: 'use', Enter: 'use', KeyZ: 'wait', KeyG: 'pickup', KeyF: 'attack', KeyR: 'round'
+    Space: 'use', Enter: 'use', KeyZ: 'wait', KeyX: 'rest', KeyG: 'pickup', KeyF: 'attack', KeyR: 'round'
 };
 
 // ---------------------------------------------------------------------------------------------- scena
