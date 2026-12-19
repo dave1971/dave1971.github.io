@@ -1243,3 +1243,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-ankh-power { color: var(--c); font-weight: 700; font-size: 12.5px; text-shadow: 0 0 6px color-mix(in srgb, var(--c) 45%, transparent); }
 .gg-ankh-targets { display: flex; flex-wrap: wrap; gap: 4px; }
 .gg-ankh-targets .gg-btn { padding: 2px 8px; font-size: 12px; border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+
+/* ---- 1.101.0: gli atti nella citta' della Spirale ---- */
+.gg-spi-act { margin: 10px 0 2px; color: var(--accent, #f2c14e); font-size: 15px; letter-spacing: .02em; grid-column: 1 / -1; }
+.gg-spi-act.locked { color: var(--muted); font-weight: 600; opacity: .8; }

@@ -56,8 +56,10 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         // gli arredi (1.78.0)
         barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
         pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
-        bones: makeTexture(paintBones), debris: makeTexture(paintDebris), puddle: makeTexture(paintPuddle), straw: makeTexture(paintStraw)
+        bones: makeTexture(paintBones), debris: makeTexture(paintDebris), puddle: makeTexture(paintPuddle), straw: makeTexture(paintStraw),
+        coffin: makeTexture(paintCoffin), embers: makeTexture(paintEmbers)
     };
+    themeGlow = th.glow || 0;
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -235,14 +237,14 @@ function setLevel(rows) {
             if (nsPassage) quad(t, [x + m, lift, y + 0.5], [x + 1 - m, lift, y + 0.5], [x + 1 - m, 1 + lift, y + 0.5], [x + m, 1 + lift, y + 0.5]);
             else quad(t, [x + 0.5, lift, y + 1 - m], [x + 0.5, lift, y + m], [x + 0.5, 1 + lift, y + m], [x + 0.5, 1 + lift, y + 1 - m]);
         }
-        if ('BCIRAbeuf'.includes(c)) buildProp(c, x, y, g);
+        if ('BCIRAbeufQy'.includes(c)) buildProp(c, x, y, g);
     }
     for (const m of meshes) gl.deleteBuffer(m.buf);
     meshes = Object.entries(groups).map(([k, v]) => {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : 0 };
+        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'wall' ? themeGlow : 0 };
     });
 }
 
@@ -297,7 +299,8 @@ function vtx(out, p, u, v, n) { out.push(p[0], p[1], p[2], u, v, n[0], n[1], n[2
 // ------------------------------------------------------------------------------- gli arredi (1.78.0)
 // Quelli che ingombrano sono solidi veri (cilindri e scatole) illuminati dalla torcia; gli altri sono
 // disegnati sul pavimento. La disposizione cambia un poco da casella a casella, ma e' sempre la stessa.
-const DECALS = ['bones', 'debris', 'puddle', 'straw'];
+const DECALS = ['bones', 'debris', 'puddle', 'straw', 'embers'];
+let themeGlow = 0;           // (1.101.0) l'inferno: le crepe di lava nei muri si vedono anche lontano
 
 function buildProp(c, x, y, g) {
     const rnd = rng(x * 7349 + y * 1931 + 17);
@@ -348,8 +351,14 @@ function buildProp(c, x, y, g) {
             box(t, x + 0.5 + 0.1, y + 0.5 + (flip ? 0.38 : -0.38), 0.11, 0.09, 0, 0.26, a);    // uno sgabello
             break;
         }
-        default: {                                          // a terra: ossa, pietrisco, pozzanghera, paglia
-            const tex = { b: 'bones', e: 'debris', u: 'puddle', f: 'straw' }[c], m = 0.04, h = 0.006;
+        case 'Q': {                                         // (1.101.0) un sarcofago di pietra, col coperchio un poco spostato
+            const t = g('coffin'), a = (rnd() - 0.5) * 0.25;
+            box(t, x + 0.5, y + 0.5, 0.22, 0.4, 0, 0.42, a);
+            box(t, x + 0.5 + (rnd() - 0.5) * 0.06, y + 0.5 + (flip ? 0.05 : -0.05), 0.25, 0.43, 0.42, 0.5, a + (rnd() - 0.5) * 0.15);
+            break;
+        }
+        default: {                                          // a terra: ossa, pietrisco, pozzanghera, paglia, braci
+            const tex = { b: 'bones', e: 'debris', u: 'puddle', f: 'straw', y: 'embers' }[c], m = 0.04, h = 0.006;
             const k = [[x + m, y + 1 - m], [x + 1 - m, y + 1 - m], [x + 1 - m, y + m], [x + m, y + m]];
             const r = Math.floor(rnd() * 4), p = i => { const q = k[(i + r) % 4]; return [q[0], h, q[1]]; };
             quad(g(tex), p(0), p(1), p(2), p(3), [0, 1, 0]);
@@ -688,8 +697,109 @@ const THEMES = {
     cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock },
     tower: { wall: paintWallAshlar, floor: paintFloorFlags, ceil: paintCeilAshlar },
     chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault },
-    undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick }
+    undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick },
+    // (1.101.0) i livelli degli Atti II e III ("theme" nel file del livello)
+    crypt: { wall: paintWallCrypt, floor: paintFloorCrypt, ceil: paintCeilCrypt },
+    library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
+    inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
+
+// cripta: conci scuri con due file di loculi (nicchie funerarie), qualcuna con un teschio in fondo
+function paintWallCrypt(g, rnd) {
+    g.fillStyle = '#1c1b1e'; g.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 8; row++) {
+        const off = row % 2 ? 16 : 0;
+        for (let bx = -32; bx < 128; bx += 32) { g.fillStyle = shade(92, 90, 96, 0.65 + rnd() * 0.3); g.fillRect(bx + off + 1, row * 16 + 1, 30, 14); }
+    }
+    for (const y0 of [18, 74]) for (const x0 of [10, 70]) {
+        g.fillStyle = '#0b0a0c'; g.fillRect(x0, y0, 48, 34);                                   // il loculo
+        g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x0, y0 + 32, 48, 3);                 // la soglia
+        g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x0 - 2, y0 - 2, 52, 3);
+        if (rnd() < 0.6) {                                                                     // ossa in fondo
+            g.fillStyle = shade(200, 190, 168, 0.5 + rnd() * 0.3);
+            g.beginPath(); g.arc(x0 + 14 + rnd() * 20, y0 + 22, 6, 0, Math.PI * 2); g.fill();
+            g.fillRect(x0 + 6, y0 + 28, 34, 3);
+        }
+    }
+    grain(g, rnd, 1300, 0.16);
+}
+function paintFloorCrypt(g, rnd) {
+    g.fillStyle = '#141316'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 32) for (let x = 0; x < 128; x += 64) {
+        const o = (y / 32) % 2 ? 32 : 0;
+        g.fillStyle = shade(78, 76, 82, 0.7 + rnd() * 0.3); g.fillRect((x + o) % 128 + 1, y + 1, 62, 30);
+    }
+    for (let i = 0; i < 5; i++) { g.strokeStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.moveTo(rnd() * 128, rnd() * 128); g.lineTo(rnd() * 128, rnd() * 128); g.stroke(); }
+    grain(g, rnd, 1500, 0.16);
+}
+function paintCeilCrypt(g, rnd) { paintWallCrypt(g, rnd); g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, 128, 128); }
+
+// biblioteca: scaffali pieni di libri (dorsi di colori diversi), legno scuro
+function paintWallShelves(g, rnd) {
+    g.fillStyle = '#2a1a10'; g.fillRect(0, 0, 128, 128);
+    const cols = [[120, 30, 30], [40, 70, 110], [50, 90, 50], [140, 110, 50], [90, 50, 90], [110, 80, 60], [60, 60, 70]];
+    for (let sh = 0; sh < 4; sh++) {
+        const y0 = sh * 32 + 4;
+        let x = 6;
+        while (x < 122) {
+            const w = 4 + Math.floor(rnd() * 6), h = 18 + Math.floor(rnd() * 8), c = cols[Math.floor(rnd() * cols.length)];
+            if (x + w > 122) break;
+            const tilt = rnd() < 0.08;
+            g.fillStyle = shade(c[0], c[1], c[2], 0.6 + rnd() * 0.5);
+            if (tilt) { g.save(); g.translate(x, y0 + 26); g.rotate(-0.3); g.fillRect(0, -h, w, h); g.restore(); x += w + 4; continue; }
+            g.fillRect(x, y0 + 26 - h, w, h);
+            g.fillStyle = 'rgba(230,200,120,0.35)'; g.fillRect(x, y0 + 26 - h + 4, w, 2);         // il titolo dorato
+            x += w + (rnd() < 0.1 ? 6 : 0);
+        }
+        g.fillStyle = '#4a2e1a'; g.fillRect(0, y0 + 26, 128, 4);                                  // il ripiano
+        g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, y0 + 30, 128, 2);
+    }
+    g.fillStyle = '#3a2414'; g.fillRect(0, 0, 5, 128); g.fillRect(123, 0, 5, 128);             // i montanti
+    grain(g, rnd, 900, 0.12);
+}
+
+// inferno: basalto nero a lastre, crepe di lava arancione che si irradiano; cenere a terra con qualche brace
+function paintWallBasalt(g, rnd) {
+    g.fillStyle = '#1a0e0a'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) {
+        g.fillStyle = shade(52, 46, 50, 0.6 + rnd() * 0.6);
+        const cx = rnd() * 128, cy = rnd() * 128, r = 8 + rnd() * 14;
+        g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.fill();
+    }
+    for (let i = 0; i < 4; i++) {
+        let x = rnd() * 128, y = rnd() < 0.5 ? 0 : 128;
+        for (const [w, col] of [[9, 'rgba(255,50,0,0.35)'], [5, 'rgba(255,90,10,0.75)'], [2, 'rgba(255,200,90,1)']]) {
+            g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x, y);
+            let xx = x, yy = y; const r2 = rng(Math.floor(x * 31 + i));
+            for (let k = 0; k < 7; k++) { xx += (r2() - 0.5) * 34; yy += (y === 0 ? 1 : -1) * (8 + r2() * 14); g.lineTo(xx, yy); }
+            g.stroke();
+        }
+    }
+    grain(g, rnd, 1200, 0.18);
+}
+function paintFloorAsh(g, rnd) {
+    g.fillStyle = '#1e1a18'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(80,74,70,${0.2 + rnd() * 0.3})`; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 4 + rnd() * 12, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 14; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,120,30,0.9)' : 'rgba(255,200,90,0.8)'; g.fillRect(rnd() * 128, rnd() * 128, 2, 2); }
+    grain(g, rnd, 1600, 0.18);
+}
+function paintCeilBasalt(g, rnd) { paintWallBasalt(g, rnd); g.fillStyle = 'rgba(30,0,0,0.55)'; g.fillRect(0, 0, 128, 128); }
+
+// gli arredi nuovi (1.101.0): il sarcofago di pietra con la croce dei fondatori, le braci a terra
+function paintCoffin(g, rnd) {
+    g.fillStyle = '#5e5a58'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 4 + rnd() * 10, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = 'rgba(30,26,24,0.8)'; g.lineWidth = 3; g.strokeRect(8, 8, 112, 112);
+    g.fillStyle = 'rgba(30,26,24,0.7)'; g.fillRect(58, 20, 12, 88); g.fillRect(36, 44, 56, 12);
+    grain(g, rnd, 900, 0.16);
+}
+function paintEmbers(g, rnd) {
+    for (let i = 0; i < 30; i++) {
+        const x = 16 + rnd() * 96, y = 16 + rnd() * 96, r = 2 + rnd() * 6;
+        g.fillStyle = `rgba(40,30,26,${0.7})`; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fill();
+        g.fillStyle = rnd() < 0.5 ? 'rgba(255,110,30,0.95)' : 'rgba(255,200,90,0.95)'; g.beginPath(); g.arc(x, y, r * 0.6, 0, Math.PI * 2); g.fill();
+    }
+}
 
 // Lo stato della casa sulle texture: malandata = macchie, crepe e ragnatele; bella = una luce calda e pulita.
 function dressed(paint, cond) {
