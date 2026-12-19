@@ -1222,3 +1222,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
   animation: gg-ankh-ghost .9s ease-out forwards; }
 @keyframes gg-ankh-burst { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(3.4); } }
 @keyframes gg-ankh-ghost { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-18px) scale(1.9); } }
+
+/* ---- 1.100.0: a capitolo finito si continua a esplorare; in alto a sinistra si torna alla finestra di fine livello ---- */
+.gg-crawl-backcity { position: absolute; top: 10px; left: 10px; z-index: 5; pointer-events: auto; padding: 6px 12px; font-weight: 700;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .6), 0 0 12px rgba(242, 193, 78, .35); }
+.gg-crawl-keepexploring { margin-top: 2px; }
+@media (max-width: 700px) { .gg-crawl-backcity { top: 44px; padding: 4px 9px; font-size: 12px; } }
