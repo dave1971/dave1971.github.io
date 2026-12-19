@@ -1180,3 +1180,34 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 
 /* ---- 1.99.3: il prigioniero dell'avventura ---- */
 .gg-crawl-prisoner { margin: -2px 0 8px; padding: 4px 8px; border-radius: 8px; background: rgba(242, 193, 78, .10); border: 1px solid rgba(242, 193, 78, .35); }
+
+/* ---- 1.99.8: l'Ankh sotto il contatore dei turni (pronto / scarico / bagliore quando torna pronto) ---- */
+.gg-die-ankh { margin-top: 4px; display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 999px;
+  background: rgba(20, 14, 8, .72); border: 1px solid rgba(255, 255, 255, .12); pointer-events: auto; cursor: help; }
+.gg-ankh-glyph { font-size: 20px; line-height: 1; font-weight: 700; transition: color .4s, text-shadow .4s, opacity .4s; }
+.gg-die-ankh.ready .gg-ankh-glyph { color: #f2c14e; text-shadow: 0 0 6px rgba(242, 193, 78, .8); }
+.gg-die-ankh.used .gg-ankh-glyph { color: #6b6356; text-shadow: none; opacity: .75; }
+.gg-ankh-pips { display: flex; gap: 3px; }
+.gg-ankh-pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 5px 1px var(--c); }
+.gg-die-ankh.used .gg-ankh-pips i { background: #4a443a; box-shadow: none; }
+/* il bagliore: l'Ankh si accende passando per i colori delle invocazioni sbloccate (--c1..--c4) */
+.gg-die-ankh.renewed { animation: gg-ankh-ring 2.4s ease-out 1; }
+.gg-die-ankh.renewed .gg-ankh-glyph { animation: gg-ankh-glyph 2.4s ease-out 1; }
+.gg-die-ankh.renewed .gg-ankh-pips i { animation: gg-ankh-pip .6s ease-out 3; }
+@keyframes gg-ankh-ring {
+  0%   { box-shadow: 0 0 0 0 transparent; }
+  15%  { box-shadow: 0 0 18px 6px var(--c1); border-color: var(--c1); }
+  35%  { box-shadow: 0 0 20px 7px var(--c2); border-color: var(--c2); }
+  55%  { box-shadow: 0 0 20px 7px var(--c3); border-color: var(--c3); }
+  75%  { box-shadow: 0 0 18px 6px var(--c4); border-color: var(--c4); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes gg-ankh-glyph {
+  0%   { transform: scale(1); }
+  15%  { transform: scale(1.45); color: var(--c1); text-shadow: 0 0 14px var(--c1); }
+  35%  { color: var(--c2); text-shadow: 0 0 14px var(--c2); }
+  55%  { color: var(--c3); text-shadow: 0 0 14px var(--c3); }
+  75%  { transform: scale(1.15); color: var(--c4); text-shadow: 0 0 14px var(--c4); }
+  100% { transform: scale(1); }
+}
+@keyframes gg-ankh-pip { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.7); } }
