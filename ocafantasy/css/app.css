@@ -1247,3 +1247,11 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 /* ---- 1.101.0: gli atti nella citta' della Spirale ---- */
 .gg-spi-act { margin: 10px 0 2px; color: var(--accent, #f2c14e); font-size: 15px; letter-spacing: .02em; grid-column: 1 / -1; }
 .gg-spi-act.locked { color: var(--muted); font-weight: 600; opacity: .8; }
+
+/* ---- 1.101.1: il mercato della Spirale, gli eroi al banco ---- */
+.gg-market-heroes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.gg-market-hero { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; cursor: pointer;
+  background: var(--panel-2); border: 1px solid rgba(255, 255, 255, .1); color: var(--muted); font: inherit; font-size: 13px; }
+.gg-market-hero img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.gg-market-hero.on { border-color: var(--accent, #f2c14e); color: var(--ink); box-shadow: 0 0 8px rgba(242, 193, 78, .35); }
+.gg-market-hero:hover { color: var(--ink); }
