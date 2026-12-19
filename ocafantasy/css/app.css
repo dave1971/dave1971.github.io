@@ -1290,3 +1290,11 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-die-capture.on { color: #d8ffd0; border-color: rgba(120, 220, 110, .75); box-shadow: 0 0 8px rgba(120, 220, 110, .45); }
 .gg-die-capture.on b { color: #9cf08e; }
 .gg-die-capture:disabled { cursor: default; opacity: .6; }
+
+/* ---- 1.101.6: la proprieta' ristrutturata, il disegno cambia con un bagliore ---- */
+.gg-estate-art.renovated { animation: gg-estate-renew 1.6s ease-out 1; }
+@keyframes gg-estate-renew {
+  0%   { filter: brightness(2.2) saturate(.4); box-shadow: 0 0 0 0 rgba(255, 215, 122, 0); }
+  35%  { filter: brightness(1.5) saturate(1.1); box-shadow: 0 0 26px 8px rgba(255, 215, 122, .65); }
+  100% { filter: none; box-shadow: 0 0 0 0 rgba(255, 215, 122, 0); }
+}
