@@ -104,7 +104,7 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = [];
-    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {};
+    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {};
 }
 
 function loadLevel(rows, creatures, itemList) {
@@ -123,6 +123,7 @@ function setCreatures(list, animate) {
         if (animate && (s.x !== c.x || s.y !== c.y)) { s.from = { x: s.x, y: s.y }; s.t0 = now; }
         s.x = c.x; s.y = c.y; s.gi = c.gi || 0; s.gn = c.gn || 1;
         s.tint = c.tint || 0;                                              // figure ferite: arrossate
+        s.hp = typeof c.hp === 'number' ? c.hp : -1;                       // (1.102.9) la barra dei PV (-1 = nessuna)
         if (typeof c.lift === 'number') s.lift = c.lift;                   // ...e piu' in basso (a terra)
         if (typeof c.w === 'number' && c.w > 0 && s.w !== c.w) { s.w = c.w; if (s.tex && spriteTex[c.url]) s.h = s.w * spriteTex[c.url].ratio; }   // immagini frontali: larghezza propria
         if (!s.tex) loadSprite(s, c.url);
@@ -482,6 +483,7 @@ function frame(now) {
     gl.uniform1f(prog.uSprite, 1);
     gl.uniform1f(prog.uGlow, 0);
     gl.uniform1f(prog.uCut, 0.4);
+    const bars = [];
     for (const s of sprites.concat(items)) {
         if (!s.tex) continue;
         let px = s.x, py = s.y;
@@ -500,7 +502,45 @@ function frame(now) {
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
         bindTex(s.tex);
         draw(spriteBuf, 6);
+        if (s.hp >= 0) bars.push({ cx, cz, y: y0 + h + 0.035, w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp });   // affiancati: barre piu' strette (passo 0,34)
     }
+    // (1.102.9) le barre dei PV sopra i mostri, senza numeri: fondo scuro e riempimento verde / giallo / rosso,
+    // di luce propria (non si scuriscono con la distanza) e rivolte verso chi guarda
+    if (bars.length) {
+        gl.uniform1f(prog.uFlash, 0);
+        gl.uniform1f(prog.uGlow, 1);
+        gl.uniform1f(prog.uCut, 0.0);
+        const bh = 0.032, tx = ex, tz = ez;
+        for (const b of bars) {
+            const tox = tx - b.cx, toz = tz - b.cz, tl = Math.hypot(tox, toz) || 1, ox = tox / tl * 0.004, oz = toz / tl * 0.004;
+            const hw = b.w / 2, x0 = b.cx - rx * hw, z0 = b.cz - rz * hw;
+            const fillW = b.w * b.hp, col = b.hp > 0.5 ? 'g' : b.hp > 0.25 ? 'y' : 'r', pad = 0.007;
+            // bordo chiaro, fondo scuro (quanto manca), riempimento (quanto resta): ognuno un filo piu' vicino a chi guarda
+            for (const [w, lift, off, depth, t] of [[b.w + 2 * pad, pad, pad, 0, 'b'], [b.w, 0, 0, 1, 'k'], [fillW, 0, 0, 2, col]]) {   // il riempimento parte da sinistra
+                if (w <= 0.001) continue;
+                const v = [];
+                const ax = x0 - rx * off + ox * depth, az = z0 - rz * off + oz * depth, bx = ax + rx * w, bz = az + rz * w;
+                quad(v, [ax, b.y - lift, az], [bx, b.y - lift, bz], [bx, b.y + bh + lift, bz], [ax, b.y + bh + lift, az]);
+                gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+                bindTex(solidTex(t));
+                draw(spriteBuf, 6);
+            }
+        }
+    }
+}
+
+// (1.102.9) texture di un colore solo, per le barre dei PV
+const SOLID = { b: [150, 132, 110, 255], k: [40, 26, 22, 255], g: [86, 200, 92, 255], y: [232, 196, 60, 255], r: [214, 58, 44, 255] };
+let solidCache = {};
+function solidTex(key) {
+    if (solidCache[key]) return solidCache[key];
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(SOLID[key]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    return solidCache[key] = t;
 }
 
 function draw(buf, count) {
