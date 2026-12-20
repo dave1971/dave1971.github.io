@@ -1326,3 +1326,8 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-die-auto.first { color: #ffc9c0; border-color: rgba(220, 80, 60, .75); box-shadow: 0 0 8px rgba(220, 80, 60, .35); }
 .gg-die-auto.last { color: #e6d8ff; border-color: rgba(160, 110, 240, .75); box-shadow: 0 0 8px rgba(160, 110, 240, .35); }
 .gg-auto-go { padding-left: 10px; padding-right: 10px; }
+
+/* ---- 1.102.8: il 🎯 della strategia accanto alla bussola ---- */
+.gg-crawl-strategy { position: absolute; top: 10px; left: calc(50% + 30px); padding: 3px 8px; font-size: 15px; line-height: 1.2; cursor: pointer;
+  color: var(--gold); background: rgba(0,0,0,.55); border: 1px solid var(--line); border-radius: 8px; z-index: 5; }
+.gg-crawl-strategy:hover { border-color: var(--gold); }
