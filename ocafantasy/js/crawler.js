@@ -73,7 +73,11 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         if (e.repeat && queue.length) return;      // tasto tenuto premuto: non accumula passi
         command(cmd);
     };
-    onClick = () => command('use');
+    // (1.102.13) un clic su un mostro lo propone come bersaglio (la pagina decide: se non e' in un gruppo davanti e' il solito "usa")
+    onClick = e => {
+        const hit = pick(e);
+        command(hit != null ? 'focus:' + hit : 'use');
+    };
     window.addEventListener('keydown', onKey);
     canvas.addEventListener('click', onClick);
     raf = requestAnimationFrame(frame);
@@ -104,7 +108,7 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = [];
-    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {};
+    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
 function loadLevel(rows, creatures, itemList) {
@@ -124,6 +128,7 @@ function setCreatures(list, animate) {
         s.x = c.x; s.y = c.y; s.gi = c.gi || 0; s.gn = c.gn || 1;
         s.tint = c.tint || 0;                                              // figure ferite: arrossate
         s.hp = typeof c.hp === 'number' ? c.hp : -1;                       // (1.102.9) la barra dei PV (-1 = nessuna)
+        s.focus = !!c.focus; s.monster = c.id < 1000;                      // (1.102.13) il bersaglio scelto; solo i mostri si cliccano
         if (typeof c.lift === 'number') s.lift = c.lift;                   // ...e piu' in basso (a terra)
         if (typeof c.w === 'number' && c.w > 0 && s.w !== c.w) { s.w = c.w; if (s.tex && spriteTex[c.url]) s.h = s.w * spriteTex[c.url].ratio; }   // immagini frontali: larghezza propria
         if (!s.tex) loadSprite(s, c.url);
@@ -461,7 +466,8 @@ function frame(now) {
     const ex = eye.x - fx * 0.32, ez = eye.z - fz * 0.32, ey = 0.5 + bob;
     const proj = perspective(68 * Math.PI / 180, canvas.width / canvas.height, 0.03, 30);
     const view = lookAt([ex, ey, ez], [ex + fx, ey, ez + fz], [0, 1, 0]);
-    gl.uniformMatrix4fv(prog.uMvp, false, mul(proj, view));
+    const mvp = mul(proj, view);
+    gl.uniformMatrix4fv(prog.uMvp, false, mvp);
     gl.uniform3f(prog.uEye, ex, ey, ez);
     const flicker = 0.93 + 0.04 * Math.sin(now / 97) + 0.03 * Math.sin(now / 41 + 1.3);
     gl.uniform1f(prog.uLight, flicker);
@@ -484,6 +490,7 @@ function frame(now) {
     gl.uniform1f(prog.uGlow, 0);
     gl.uniform1f(prog.uCut, 0.4);
     const bars = [];
+    picks = [];
     for (const s of sprites.concat(items)) {
         if (!s.tex) continue;
         let px = s.x, py = s.y;
@@ -502,7 +509,8 @@ function frame(now) {
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
         bindTex(s.tex);
         draw(spriteBuf, 6);
-        if (s.hp >= 0) bars.push({ cx, cz, y: y0 + h + 0.035, w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp });   // affiancati: barre piu' strette (passo 0,34)
+        if (s.monster) picks.push({ id: s.id, rect: screenRect(mvp, [[cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]]), d: Math.hypot(cx - ex, cz - ez) });
+        if (s.hp >= 0) bars.push({ cx, cz, y: y0 + h + 0.035, w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
     }
     // (1.102.9) le barre dei PV sopra i mostri, senza numeri: fondo scuro e riempimento verde / giallo / rosso,
     // di luce propria (non si scuriscono con la distanza) e rivolte verso chi guarda
@@ -516,7 +524,7 @@ function frame(now) {
             const hw = b.w / 2, x0 = b.cx - rx * hw, z0 = b.cz - rz * hw;
             const fillW = b.w * b.hp, col = b.hp > 0.5 ? 'g' : b.hp > 0.25 ? 'y' : 'r', pad = 0.007;
             // bordo chiaro, fondo scuro (quanto manca), riempimento (quanto resta): ognuno un filo piu' vicino a chi guarda
-            for (const [w, lift, off, depth, t] of [[b.w + 2 * pad, pad, pad, 0, 'b'], [b.w, 0, 0, 1, 'k'], [fillW, 0, 0, 2, col]]) {   // il riempimento parte da sinistra
+            for (const [w, lift, off, depth, t] of [[b.w + 2 * pad, b.focus ? pad * 2 : pad, b.focus ? pad * 2 : pad, 0, b.focus ? 'f' : 'b'], [b.w, 0, 0, 1, 'k'], [fillW, 0, 0, 2, col]]) {   // il riempimento parte da sinistra
                 if (w <= 0.001) continue;
                 const v = [];
                 const ax = x0 - rx * off + ox * depth, az = z0 - rz * off + oz * depth, bx = ax + rx * w, bz = az + rz * w;
@@ -530,8 +538,35 @@ function frame(now) {
     }
 }
 
+// (1.102.13) dove sta ogni mostro sullo schermo (rettangolo in pixel del canvas), per il clic che sceglie il bersaglio
+let picks = [];
+function screenRect(m, pts) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) {
+        const cx = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], cy = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+        const cw = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+        if (cw <= 0.01) return null;                                       // dietro a chi guarda
+        const sx = (cx / cw * 0.5 + 0.5) * canvas.width, sy = (1 - (cy / cw * 0.5 + 0.5)) * canvas.height;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    return { x0, y0, x1, y1 };
+}
+function pick(e) {
+    if (!canvas) return null;
+    const r = canvas.getBoundingClientRect();
+    const px = (e.clientX - r.left) * canvas.width / r.width, py = (e.clientY - r.top) * canvas.height / r.height;
+    let best = null;
+    for (const p of picks) {
+        if (!p.rect || px < p.rect.x0 || px > p.rect.x1 || py < p.rect.y0 || py > p.rect.y1) continue;
+        // prima la casella piu' vicina; nella stessa casella (gruppo affiancato) quello col centro piu' vicino al clic
+        const score = Math.round(p.d * 2) * 100000 + Math.abs(px - (p.rect.x0 + p.rect.x1) / 2);
+        if (!best || score < best.score) best = { id: p.id, score };
+    }
+    return best ? best.id : null;
+}
+
 // (1.102.9) texture di un colore solo, per le barre dei PV
-const SOLID = { b: [150, 132, 110, 255], k: [40, 26, 22, 255], g: [86, 200, 92, 255], y: [232, 196, 60, 255], r: [214, 58, 44, 255] };
+const SOLID = { f: [255, 214, 90, 255], b: [150, 132, 110, 255], k: [40, 26, 22, 255], g: [86, 200, 92, 255], y: [232, 196, 60, 255], r: [214, 58, 44, 255] };
 let solidCache = {};
 function solidTex(key) {
     if (solidCache[key]) return solidCache[key];
