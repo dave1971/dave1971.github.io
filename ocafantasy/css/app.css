@@ -1336,3 +1336,14 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-crawl-view.gg-halt::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6; border-radius: inherit;
   box-shadow: inset 0 0 0 3px rgba(208, 64, 42, .9), inset 0 0 38px rgba(208, 64, 42, .45); animation: gg-halt 1s ease-out forwards; }
 @keyframes gg-halt { 0% { opacity: 1; } 70% { opacity: .85; } 100% { opacity: 0; } }
+
+/* ---- 1.102.17: la cintura sotto ogni eroe della formazione (4 icone piccole, un clic usa l'oggetto) ---- */
+.gg-crawl-slot-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gg-crawl-belt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.gg-crawl-belt-slot { height: 24px; padding: 1px; display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1;
+  background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; color: var(--ink); }
+.gg-crawl-belt-slot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.gg-crawl-belt-slot.empty { border-style: dashed; background: transparent; cursor: default; }
+.gg-crawl-belt-slot:hover:not(:disabled):not(.empty) { border-color: var(--gold); }
+.gg-crawl-belt-slot:disabled { cursor: default; opacity: .45; }
+.gg-crawl-belt-slot.planned { border-color: #ffe08a; box-shadow: 0 0 6px rgba(255,224,138,.7); }
