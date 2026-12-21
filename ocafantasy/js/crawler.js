@@ -27,6 +27,8 @@ let spriteBuf = null;
 let cam = { x: 0, z: 0, yaw: 0 };
 let anim = null;            // { from, to, t0, dur, bump }
 let animTimer = 0;          // chiude l'animazione anche se la pagina non ridisegna (scheda in secondo piano)
+let haltUntil = 0;          // (1.102.14) trappola vista: fino a quando i passi sono fermi
+const STEPS = new Set(['forward', 'back', 'left', 'right']);
 let queue = [], busy = false;           // comandi in attesa che finisca l'animazione (max 3)
 let onKey = null, onClick = null;
 const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
@@ -88,6 +90,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
 // in coda (fino a 3: i tocchi rapidi contano tutti, ma non si accumula una lunga camminata).
 export function command(cmd) {
     if (!dotnet) return;
+    if (STEPS.has(cmd) && performance.now() < haltUntil) return;      // la corsa e' ferma: il passo si butta (non va in coda)
     if (busy || anim) { if (queue.length < 3) queue.push(cmd); return; }
     busy = true;
     dotnet.invokeMethodAsync('Command', cmd).then(apply).catch(e => console.error('La Spirale:', e)).finally(() => { busy = false; if (!anim) next(); });
@@ -107,7 +110,7 @@ export function dispose() {
     raf = 0; clearTimeout(animTimer);
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
-    onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = [];
+    onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = []; haltUntil = 0;
     gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
@@ -174,6 +177,15 @@ function apply(r) {
         setTimeout(() => v.classList.remove('gg-hurt'), 380);
     }
     if (r.fade) fadeT0 = performance.now();
+    if (r.halt > 0) {                                                  // il Ladro ha visto una trappola: stop
+        queue = queue.filter(c => !STEPS.has(c));
+        haltUntil = performance.now() + r.halt;
+        if (canvas && canvas.parentElement) {
+            const v = canvas.parentElement;
+            v.classList.remove('gg-halt'); void v.offsetWidth; v.classList.add('gg-halt');
+            setTimeout(() => v.classList.remove('gg-halt'), r.halt);
+        }
+    }
     if (typeof r.x !== 'number') return;           // comando ignorato (una finestra aperta, l'automatico fermato): la vista resta dov'e'
     const from = { ...cam };
     const to = { x: r.x + 0.5, z: r.y + 0.5, yaw: nearestYaw(cam.yaw, r.facing * Math.PI / 2) };

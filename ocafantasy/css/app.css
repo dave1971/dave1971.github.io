@@ -1331,3 +1331,8 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-crawl-strategy { position: absolute; top: 10px; left: calc(50% + 30px); padding: 3px 8px; font-size: 15px; line-height: 1.2; cursor: pointer;
   color: var(--gold); background: rgba(0,0,0,.55); border: 1px solid var(--line); border-radius: 8px; z-index: 5; }
 .gg-crawl-strategy:hover { border-color: var(--gold); }
+
+/* ---- 1.102.14: il Ladro vede una trappola, la corsa si ferma un secondo (un bordo rosso che pulsa) ---- */
+.gg-crawl-view.gg-halt::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6; border-radius: inherit;
+  box-shadow: inset 0 0 0 3px rgba(208, 64, 42, .9), inset 0 0 38px rgba(208, 64, 42, .45); animation: gg-halt 1s ease-out forwards; }
+@keyframes gg-halt { 0% { opacity: 1; } 70% { opacity: .85; } 100% { opacity: 0; } }
