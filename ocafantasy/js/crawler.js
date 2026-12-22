@@ -54,7 +54,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
         trap: makeTexture(paintTrap), trapDarts: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
-        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap),
+        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap), wallDartsSpent: makeTexture(paintWallTrap),
         // gli arredi (1.78.0)
         barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
         pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
@@ -63,9 +63,10 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     };
     themeGlow = th.glow || 0;
     if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
-    if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts');
+    if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts', true);   // armata: con l'alone rosso
+    if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDartsSpent');
     if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
-    if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts');
+    if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts', true);     // (1.111.9) armata: alone rosso
     if (th.leverImg) loadWallImage(th.leverImg, null, 'lever0');           // abbassata (spenta)
     if (th.leverUpImg) loadWallImage(th.leverUpImg, null, 'lever1');       // alzata (tirata)
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
@@ -236,8 +237,8 @@ function setLevel(rows) {
     rowsNow = rows;
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNhwv'.includes(c);
-    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts' };
+    const solid = c => '#KkNhwvV'.includes(c);
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent' };
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
@@ -270,7 +271,7 @@ function setLevel(rows) {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'wall' ? themeGlow : 0 };
+        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' ? 0.3 : k === 'wall' ? themeGlow : 0 };
     });
 }
 
@@ -279,7 +280,7 @@ function setLevel(rows) {
 function setItems(list) {
     items = [];
     const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
-    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwv'.includes(rowsNow[y][x]);
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwvV'.includes(rowsNow[y][x]);
     for (const it of list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
@@ -711,23 +712,32 @@ function animateLevers(before, after) {
     }
 }
 
-function loadWallImage(url, cond, key = 'wall') {
+function loadWallImage(url, cond, key = 'wall', halo = false) {
     const target = textures[key], img = new Image();
     img.onload = () => {
         if (!gl || textures[key] !== target) return;           // nel frattempo si e' cambiato livello o vista
         if (key === 'lever0' || key === 'lever1') leverEnds[key] = img;
-        imageIntoTexture(target, img, cond);
+        imageIntoTexture(target, img, cond, halo);
     };
     img.src = new URL(url, document.baseURI).href;
 }
 
-function imageIntoTexture(target, img, cond) {
+// halo (1.111.9): una trappola armata e scoperta ha l'alone rosso anche sopra l'immagine, come il disegno di prima
+function imageIntoTexture(target, img, cond, halo = false) {
     {
         const c = document.createElement('canvas');
         c.width = c.height = 512;
         const g = c.getContext('2d');
         g.drawImage(img, 0, 0, 512, 512);
-        if (cond !== null) { g.scale(4, 4); dressed(() => { }, cond)(g, rng(7919)); }
+        if (halo) {
+            const r = g.createRadialGradient(256, 256, 120, 256, 256, 360);
+            r.addColorStop(0, 'rgba(255,40,20,0.10)'); r.addColorStop(1, 'rgba(255,40,20,0.42)');
+            g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+            g.save(); g.shadowColor = 'rgba(255,50,30,1)'; g.shadowBlur = 28;
+            g.strokeStyle = 'rgba(225,55,35,0.95)'; g.lineWidth = 14; g.strokeRect(34, 34, 444, 444);
+            g.restore();
+        }
+        if (cond !== null) { g.save(); g.scale(4, 4); dressed(() => { }, cond)(g, rng(7919)); g.restore(); }
         gl.bindTexture(gl.TEXTURE_2D, target);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
