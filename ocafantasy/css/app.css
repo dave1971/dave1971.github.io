@@ -1347,3 +1347,7 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-crawl-belt-slot:hover:not(:disabled):not(.empty) { border-color: var(--gold); }
 .gg-crawl-belt-slot:disabled { cursor: default; opacity: .45; }
 .gg-crawl-belt-slot.planned { border-color: #ffe08a; box-shadow: 0 0 6px rgba(255,224,138,.7); }
+
+/* (1.105.0) La Spirale: quale compagnia scende, se la citta' ha eroi nuovi */
+.gg-spi-choice { max-width: 560px; }
+.gg-spi-choice-acts { flex-wrap: wrap; gap: 10px; }
