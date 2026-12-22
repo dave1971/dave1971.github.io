@@ -1,4 +1,4 @@
-.valid.modified:not([type=checkbox]) {
+﻿.valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;
 }
 
@@ -704,8 +704,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-am-creature.awake { opacity: 1; }
 .gg-crawl-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 rgba(200,20,10,0); transition: box-shadow .35s; }
 .gg-crawl-view.gg-hurt::after { box-shadow: inset 0 0 90px 30px rgba(200,20,10,.65); transition: none; }
-.gg-crawl-defeat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  background: rgba(20,0,0,.78); text-align: center; padding: 20px; }
+.gg-crawl-defeat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px;
+  background: rgba(20,0,0,.86); text-align: center; padding: 20px; z-index: 8; overflow-y: auto; }   /* (1.110.2) sopra il diario e l'HUD; se non ci sta, scorre */
+.gg-crawl-defeat > .gg-btn { flex: none; }
 .gg-crawl-defeat h2 { color: var(--hp); margin: 0; }
 .gg-crawl-defeat p { color: var(--ink); margin: 0; max-width: 420px; }
 
@@ -752,7 +753,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-chapter.locked { opacity: .55; }
 .gg-spi-ch-head { display: flex; justify-content: space-between; gap: 8px; }
 .gg-spi-ch-head small { color: var(--muted); }
-.gg-crawl-victory { background: rgba(10,20,0,.78); }
+.gg-crawl-victory { background: rgba(10,20,0,.86); }
 .gg-crawl-victory h2 { color: var(--gold); }
 
 /* La Spirale, fase 4b (1.68.0): azioni degli eroi in citta'. */
