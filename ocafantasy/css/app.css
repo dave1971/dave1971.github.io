@@ -1012,6 +1012,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-tavern-hire-btn small { font-size: 12px; opacity: .9; }
 .gg-tavern-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .gg-tavern-opts small { opacity: .75; }
+.gg-tavern-row { flex-wrap: nowrap; }   /* (1.110.0) una riga sola */
+.gg-tavern-row > .gg-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .gg-tavern-row { gap: 5px; } .gg-tavern-row > .gg-btn { padding: 6px 4px; font-size: .84em; white-space: normal; line-height: 1.15; overflow: visible; } }
 /* Il tutorial guidato (1.83.0, js/tutorial.js): tutto sfumato tranne il "foro" sul tasto da usare */
 .gg-tut { position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
 .gg-tut.on { opacity: 1; }
