@@ -66,6 +66,10 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts');
     if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
     if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts');
+    if (th.leverImg) loadWallImage(th.leverImg, null, 'lever0');           // abbassata (spenta)
+    if (th.leverUpImg) loadWallImage(th.leverUpImg, null, 'lever1');       // alzata (tirata)
+    if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
+    leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = new URL(u, document.baseURI).href; return i; }) : null;
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -156,7 +160,7 @@ function apply(r) {
     if (r.creatures || r.newLevel) { clearTimeout(pendingCreatures); pendingCreatures = null; }
     if (r.newLevel) loadLevel(r.rows, r.creatures, r.items);
     else {
-        if (r.rows) setLevel(r.rows);
+        if (r.rows) { animateLevers(rowsNow, r.rows); setLevel(r.rows); }
         if (r.items) setItems(r.items);
         if (r.creatures && r.fxDelay > 0) {
             const list = r.creatures, ids = r.spellHits || [];
@@ -688,10 +692,37 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // (1.111.2) Una parete da immagine: si disegna sopra la texture dipinta appena l'immagine arriva (la stessa texture,
 // quindi i muri gia' costruiti la usano subito). cond = lo stato della casa (sporco, pulito) come per le pareti dipinte.
+// (1.111.7) La leva che si muove: le immagini intermedie (45, 90, 135 gradi) e quelle finali (giu', su), per il tema.
+let leverFrames = null;
+const leverEnds = {};
+
+// Una leva della pianta e' passata da giu' (K) a su (k) o viceversa: la texture di quello stato passa per le posizioni
+// intermedie (circa 90 ms l'una) prima di fermarsi sull'immagine finale.
+function animateLevers(before, after) {
+    if (!leverFrames || !before || before.length !== after.length || !leverEnds.lever0 || !leverEnds.lever1) return;
+    if (!leverFrames.every(i => i.complete && i.naturalWidth)) return;
+    for (let y = 0; y < after.length; y++) for (let x = 0; x < after[y].length; x++) {
+        const a = before[y][x], b = after[y][x];
+        if (!(a === 'K' && b === 'k') && !(a === 'k' && b === 'K')) continue;
+        const up = b === 'k', key = up ? 'lever1' : 'lever0', target = textures[key];
+        const seq = (up ? leverFrames : [...leverFrames].reverse()).concat([leverEnds[key]]);
+        seq.forEach((img, i) => setTimeout(() => { if (gl && textures[key] === target) imageIntoTexture(target, img, null); }, i * 90));
+        return;
+    }
+}
+
 function loadWallImage(url, cond, key = 'wall') {
     const target = textures[key], img = new Image();
     img.onload = () => {
         if (!gl || textures[key] !== target) return;           // nel frattempo si e' cambiato livello o vista
+        if (key === 'lever0' || key === 'lever1') leverEnds[key] = img;
+        imageIntoTexture(target, img, cond);
+    };
+    img.src = new URL(url, document.baseURI).href;
+}
+
+function imageIntoTexture(target, img, cond) {
+    {
         const c = document.createElement('canvas');
         c.width = c.height = 512;
         const g = c.getContext('2d');
@@ -703,8 +734,7 @@ function loadWallImage(url, cond, key = 'wall') {
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    };
-    img.src = new URL(url, document.baseURI).href;
+    }
 }
 
 function makeTexture(paint) {
@@ -814,7 +844,10 @@ const THEMES = {
     // (1.111.2) la parete della cripta e' un'immagine (i loculi sigillati del cimitero); paintWallCrypt resta finche' non arriva
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
              floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt,   // (1.111.4) il pavimento
-             dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp' },                                       // (1.111.6) la piastra dei dardi
+             ceilImg: 'assets/CrawlerImages/floor_crypt.webp',                                                     // (1.111.7) il soffitto: le stesse lastre
+             leverFrames: ['assets/CrawlerImages/wall_crypt_lever_45.webp', 'assets/CrawlerImages/wall_crypt_lever_90.webp', 'assets/CrawlerImages/wall_crypt_lever_135.webp'],
+             dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
+             leverImg: 'assets/CrawlerImages/wall_crypt_lever_down.webp', leverUpImg: 'assets/CrawlerImages/wall_crypt_lever_up.webp' },   // (1.111.7) la leva
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
