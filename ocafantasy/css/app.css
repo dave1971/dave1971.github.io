@@ -1351,6 +1351,7 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* (1.105.0) La Spirale: quale compagnia scende, se la citta' ha eroi nuovi */
 .gg-spi-choice { max-width: 560px; }
 .gg-spi-choice-acts { flex-wrap: wrap; gap: 10px; }
+.gg-spi-rest-loss { margin: 6px 0 14px; padding-left: 20px; line-height: 1.6; }
 
 /* (1.106.0) account: pulsante in alto e finestra di accesso/registrazione */
 .gg-account-btn { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
