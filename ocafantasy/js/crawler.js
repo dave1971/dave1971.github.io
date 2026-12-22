@@ -64,6 +64,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     themeGlow = th.glow || 0;
     if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
     if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts');
+    if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -811,7 +812,7 @@ const THEMES = {
     // (1.101.0) i livelli degli Atti II e III ("theme" nel file del livello)
     // (1.111.2) la parete della cripta e' un'immagine (i loculi sigillati del cimitero); paintWallCrypt resta finche' non arriva
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
-             floor: paintFloorCrypt, ceil: paintCeilCrypt },
+             floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt },   // (1.111.4) il pavimento
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
