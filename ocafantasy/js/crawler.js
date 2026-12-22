@@ -54,7 +54,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
         trap: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
-        wallTrap: makeTexture(paintWallTrap),
+        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap),
         // gli arredi (1.78.0)
         barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
         pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
@@ -63,6 +63,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     };
     themeGlow = th.glow || 0;
     if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
+    if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts');
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -229,8 +230,8 @@ function setLevel(rows) {
     rowsNow = rows;
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNhw'.includes(c);
-    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap' };
+    const solid = c => '#KkNhwv'.includes(c);
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts' };
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', ',': 'trapHalf', _: 'pit', x: 'sprung', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
@@ -272,7 +273,7 @@ function setLevel(rows) {
 function setItems(list) {
     items = [];
     const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
-    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhw'.includes(rowsNow[y][x]);
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwv'.includes(rowsNow[y][x]);
     for (const it of list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
@@ -685,10 +686,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // (1.111.2) Una parete da immagine: si disegna sopra la texture dipinta appena l'immagine arriva (la stessa texture,
 // quindi i muri gia' costruiti la usano subito). cond = lo stato della casa (sporco, pulito) come per le pareti dipinte.
-function loadWallImage(url, cond) {
-    const target = textures.wall, img = new Image();
+function loadWallImage(url, cond, key = 'wall') {
+    const target = textures[key], img = new Image();
     img.onload = () => {
-        if (!gl || textures.wall !== target) return;           // nel frattempo si e' cambiato livello o vista
+        if (!gl || textures[key] !== target) return;           // nel frattempo si e' cambiato livello o vista
         const c = document.createElement('canvas');
         c.width = c.height = 512;
         const g = c.getContext('2d');
@@ -809,7 +810,8 @@ const THEMES = {
     undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick },
     // (1.101.0) i livelli degli Atti II e III ("theme" nel file del livello)
     // (1.111.2) la parete della cripta e' un'immagine (i loculi sigillati del cimitero); paintWallCrypt resta finche' non arriva
-    crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', floor: paintFloorCrypt, ceil: paintCeilCrypt },
+    crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
+             floor: paintFloorCrypt, ceil: paintCeilCrypt },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
