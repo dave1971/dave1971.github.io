@@ -65,7 +65,7 @@
     background: #455a64; min-height: 46px; }
   .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
   .btn.web { background: #6a1b9a; } .btn.android { background: #2e7d32; } .btn.win { background: #1565c0; }
-  .btn.tv { background: #00838f; }
+  .btn.tv { background: #00838f; } .btn.spirale { background: #8d5a12; }
   /* il pulsante giusto per il dispositivo da cui si guarda sta per primo e prende tutta la riga */
   .btn.mio { order: -1; flex-basis: 100%; font-size: 17px; }
   .btn small { display: block; font-weight: normal; font-size: 12px; opacity: 0.85; }
@@ -140,6 +140,20 @@
               <a class="btn android" href="match3-dungeon/Match3Dungeon.apk"><span>Android</span><small>.apk</small></a>
             </div>
             <a class="altro" href="match3-dungeon/" data-it="La pagina del gioco: come si installa, come si gioca ›" data-en="The game page: how to install, how to play ›">La pagina del gioco: come si installa, come si gioca ›</a>
+          </div>
+        </article>
+
+        <article class="card">
+          <img src="ocafantasy/anteprima.jpg" alt="OcaFantasy" width="1280" height="720" loading="lazy">
+          <div class="corpo">
+            <h3>OcaFantasy <span id="oca-versione" style="color: #ff4fd8; font-size: 15px; font-weight: normal; margin-left: 4px; white-space: nowrap;"></span></h3>
+            <p data-it="Il gioco dell'oca diventa un'avventura fantasy: da 1 a 4 eroi sul tabellone, con missioni, città e mercanti. Sotto la città si apre La Spirale, un dungeon in prima persona con combattimenti a turni e una compagnia da far crescere. Da soli o insieme online."
+               data-en="The game of the goose becomes a fantasy adventure: 1 to 4 heroes on the board, with quests, a city and merchants. Beneath the city opens the Spiral, a first-person dungeon with turn-based fights and a company to grow. Alone or together online.">Il gioco dell'oca diventa un'avventura fantasy: da 1 a 4 eroi sul tabellone, con missioni, città e mercanti. Sotto la città si apre La Spirale, un dungeon in prima persona con combattimenti a turni e una compagnia da far crescere. Da soli o insieme online.</p>
+            <div class="tag"><span>Browser</span><span data-it="Online" data-en="Online">Online</span></div>
+            <div class="azioni">
+              <a class="btn web" href="ocafantasy/"><span data-it="Gioca nel browser" data-en="Play in the browser">Gioca nel browser</span><small data-it="senza installare niente" data-en="nothing to install">senza installare niente</small></a>
+              <a class="btn spirale" href="ocafantasy/?go=spirale"><span data-it="La Spirale" data-en="The Spiral">La Spirale</span><small data-it="il dungeon in prima persona" data-en="the first-person dungeon">il dungeon in prima persona</small></a>
+            </div>
           </div>
         </article>
 
@@ -359,6 +373,12 @@
     .then(function (r) { return r.json(); })
     .then(function (d) { if (d && d.versionName) document.getElementById('neon-versione').textContent = 'v' + d.versionName; })
     .catch(function () { /* resta il numero scritto */ });
+
+  // la versione di OcaFantasy: scritta dalla pubblicazione del gioco (ocafantasy/version.json)
+  if (window.fetch) fetch('ocafantasy/version.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.versionName) document.getElementById('oca-versione').textContent = 'v' + d.versionName; })
+    .catch(function () { /* senza versione */ });
 })();
 </script>
 <script src="/conta.js" defer></script>
