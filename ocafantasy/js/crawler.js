@@ -52,7 +52,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
-        trap: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
+        trap: makeTexture(paintTrap), trapDarts: makeTexture(paintTrap), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
         wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap),
         // gli arredi (1.78.0)
@@ -65,6 +65,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
     if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts');
     if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
+    if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts');
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -233,7 +234,7 @@ function setLevel(rows) {
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
     const solid = c => '#KkNhwv'.includes(c);
     const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts' };
-    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', ',': 'trapHalf', _: 'pit', x: 'sprung', O: 'pitOpen', ';': 'trapLine' };
+    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -812,7 +813,8 @@ const THEMES = {
     // (1.101.0) i livelli degli Atti II e III ("theme" nel file del livello)
     // (1.111.2) la parete della cripta e' un'immagine (i loculi sigillati del cimitero); paintWallCrypt resta finche' non arriva
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
-             floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt },   // (1.111.4) il pavimento
+             floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt,   // (1.111.4) il pavimento
+             dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp' },                                       // (1.111.6) la piastra dei dardi
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
