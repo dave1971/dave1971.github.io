@@ -1,4 +1,4 @@
-// =====================================================================================================
+﻿// =====================================================================================================
 // LA SPIRALE — la vista in prima persona (fasi 0-2, vedi STRATEGIA-PRIMA-PERSONA.md)
 //
 // Solo grafica: la pianta, la posizione, le creature e gli oggetti arrivano dal C# (GooseGame.Core/Crawler),
@@ -62,6 +62,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         coffin: makeTexture(paintCoffin), embers: makeTexture(paintEmbers)
     };
     themeGlow = th.glow || 0;
+    if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -682,6 +683,27 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // ------------------------------------------------------------------------- texture disegnate al volo
 // Generate con un seme fisso: sempre uguali. 128 px, filtro "nearest" per un aspetto retro pulito.
 
+// (1.111.2) Una parete da immagine: si disegna sopra la texture dipinta appena l'immagine arriva (la stessa texture,
+// quindi i muri gia' costruiti la usano subito). cond = lo stato della casa (sporco, pulito) come per le pareti dipinte.
+function loadWallImage(url, cond) {
+    const target = textures.wall, img = new Image();
+    img.onload = () => {
+        if (!gl || textures.wall !== target) return;           // nel frattempo si e' cambiato livello o vista
+        const c = document.createElement('canvas');
+        c.width = c.height = 512;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, 512, 512);
+        if (cond !== null) { g.scale(4, 4); dressed(() => { }, cond)(g, rng(7919)); }
+        gl.bindTexture(gl.TEXTURE_2D, target);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    };
+    img.src = new URL(url, document.baseURI).href;
+}
+
 function makeTexture(paint) {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
@@ -786,7 +808,8 @@ const THEMES = {
     chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault },
     undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick },
     // (1.101.0) i livelli degli Atti II e III ("theme" nel file del livello)
-    crypt: { wall: paintWallCrypt, floor: paintFloorCrypt, ceil: paintCeilCrypt },
+    // (1.111.2) la parete della cripta e' un'immagine (i loculi sigillati del cimitero); paintWallCrypt resta finche' non arriva
+    crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', floor: paintFloorCrypt, ceil: paintCeilCrypt },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
