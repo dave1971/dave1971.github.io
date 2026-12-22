@@ -233,6 +233,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-hero .gg-card-head { margin-bottom: 6px; }
 .gg-hero h3 { margin: 10px 0 4px; }
 .gg-overlay { position: fixed; inset: 0; background: rgba(8, 6, 12, .72); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.gg-overlay.gg-overlay-top { z-index: 60; }   /* (1.109.0) l'accesso sta sopra le altre finestre */
 /* Il lato delle caselle (--t): il piu' grande che fa stare 4 righe in altezza e 8 colonne in larghezza. */
 .gg-inv { --t: clamp(64px, min(calc((100vh - 330px) / 4), calc((100vw - 150px) / 8)), 130px);
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; width: max-content; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; padding: 16px; box-sizing: border-box; }
@@ -1356,6 +1357,7 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* (1.106.0) account: pulsante in alto e finestra di accesso/registrazione */
 .gg-account-btn { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gg-account { width: min(420px, 94vw); }
+.gg-account-why { margin: 2px 0 12px; padding: 8px 10px; border-left: 3px solid #e7b84a; background: rgba(231,184,74,.08); border-radius: 4px; font-size: .92em; }
 .gg-account-tabs { display: flex; gap: 6px; margin: 4px 0 14px; }
 .gg-account-tab { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid var(--line, #3a2f25); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .gg-account-tab.on { background: var(--gold, #d9b04a); color: #1b130d; border-color: var(--gold, #d9b04a); font-weight: 700; }
