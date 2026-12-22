@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dave1971 · pagina non trovata</title>
+<!--
+  La pagina che GitHub Pages mostra quando un indirizzo non esiste.
+  OcaFantasy e' un'app a pagina singola: le sue pagine interne (es. /ocafantasy/spirale, ricaricata o aperta da un
+  link) non sono file. Per quelle si torna subito al gioco con ?p=<pagina>, e il gioco rimette l'indirizzo giusto
+  prima di partire (vedi lo script in testa a ocafantasy/index.html). Per tutto il resto: pagina non trovata.
+-->
+<script>
+(function (l) {
+  var base = '/ocafantasy/';
+  if (l.pathname.indexOf(base) === 0 && l.pathname.length > base.length) {
+    var rest = l.pathname.slice(base.length);
+    l.replace(base + '?p=' + encodeURIComponent(rest) + (l.search ? '&' + l.search.slice(1) : '') + l.hash);
+  }
+})(location);
+</script>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #10141f; color: #e8eaf0;
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; line-height: 1.5; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { margin: 0 0 8px; font-style: italic; color: #ff4fd8; font-size: clamp(34px, 7vw, 56px); }
+  h1 span { color: #3ff0ff; }
+  p { margin: 0 0 18px; color: #9aa7b8; }
+  a { display: inline-block; text-decoration: none; color: #fff; font-weight: bold; padding: 12px 20px; border-radius: 12px;
+    background: #6a1b9a; border: 2px solid rgba(0,0,0,0.45); box-shadow: 0 4px 0 rgba(0,0,0,0.4); }
+</style>
+</head>
+<body>
+  <main>
+    <h1>DAVE<span>1971</span></h1>
+    <p id="msg">Questa pagina non esiste.</p>
+    <a id="home" href="/">Torna alla pagina d'ingresso</a>
+  </main>
+<script>
+  if ((navigator.language || 'it').toLowerCase().indexOf('it') !== 0) {
+    document.documentElement.lang = 'en';
+    document.getElementById('msg').textContent = 'This page does not exist.';
+    document.getElementById('home').textContent = 'Back to the home page';
+  }
+</script>
+</body>
+</html>
