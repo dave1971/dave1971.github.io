@@ -1362,3 +1362,11 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-account-form label { display: grid; gap: 4px; }
 .gg-account-form input { min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line, #3a2f25); background: rgba(0,0,0,.25); color: inherit; font: inherit; }
 .gg-account-form input:focus-visible { outline: 2px solid var(--gold, #d9b04a); outline-offset: 1px; }
+
+/* (1.107.0) Nuova partita: tabellone o Spirale */
+.gg-new-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 8px 0 14px; }
+.gg-new-mode { display: grid; gap: 6px; text-align: start; padding: 16px; border-radius: 12px; border: 1px solid var(--line, #3a2f25); background: rgba(0,0,0,.25); color: inherit; font: inherit; cursor: pointer; }
+.gg-new-mode b { font-size: 1.15em; }
+.gg-new-mode small { opacity: .8; line-height: 1.35; }
+.gg-new-mode:hover, .gg-new-mode:focus-visible { border-color: var(--gold, #d9b04a); outline: none; box-shadow: 0 0 0 2px rgba(217,176,74,.35); }
+.gg-cloud-choice { display: grid; gap: 10px; }
