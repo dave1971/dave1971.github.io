@@ -71,6 +71,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.leverImg) loadWallImage(th.leverImg, null, 'lever0');           // abbassata (spenta)
     if (th.leverUpImg) loadWallImage(th.leverUpImg, null, 'lever1');       // alzata (tirata)
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
+    if (th.nicheImg) loadWallImage(th.nicheImg, thName && thCond !== undefined ? cond : null, 'niche');
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
     leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = new URL(u, document.baseURI).href; return i; }) : null;
     glyphTex = {};
@@ -860,6 +861,7 @@ const THEMES = {
              leverFrames: ['assets/CrawlerImages/wall_crypt_lever_45.webp', 'assets/CrawlerImages/wall_crypt_lever_90.webp', 'assets/CrawlerImages/wall_crypt_lever_135.webp'],
              dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
              dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.111.10) scattate o disinnescate
+             nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp',                                              // (1.111.12) la nicchia
              leverImg: 'assets/CrawlerImages/wall_crypt_lever_down.webp', leverUpImg: 'assets/CrawlerImages/wall_crypt_lever_up.webp' },   // (1.111.7) la leva
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
