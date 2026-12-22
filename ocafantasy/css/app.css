@@ -1351,3 +1351,14 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* (1.105.0) La Spirale: quale compagnia scende, se la citta' ha eroi nuovi */
 .gg-spi-choice { max-width: 560px; }
 .gg-spi-choice-acts { flex-wrap: wrap; gap: 10px; }
+
+/* (1.106.0) account: pulsante in alto e finestra di accesso/registrazione */
+.gg-account-btn { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gg-account { width: min(420px, 94vw); }
+.gg-account-tabs { display: flex; gap: 6px; margin: 4px 0 14px; }
+.gg-account-tab { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid var(--line, #3a2f25); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.gg-account-tab.on { background: var(--gold, #d9b04a); color: #1b130d; border-color: var(--gold, #d9b04a); font-weight: 700; }
+.gg-account-form { display: grid; gap: 12px; }
+.gg-account-form label { display: grid; gap: 4px; }
+.gg-account-form input { min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line, #3a2f25); background: rgba(0,0,0,.25); color: inherit; font: inherit; }
+.gg-account-form input:focus-visible { outline: 2px solid var(--gold, #d9b04a); outline-offset: 1px; }
