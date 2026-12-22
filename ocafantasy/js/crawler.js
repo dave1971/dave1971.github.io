@@ -17,6 +17,7 @@
 let gl = null, canvas = null, dotnet = null, prog = null, raf = 0;
 let meshes = [];            // { tex, buf, count, cut, glow }
 let textures = {};
+let propSprites = [];       // (1.111.13) arredi disegnati come immagine rivolta verso chi guarda (il sarcofago)
 let sprites = [];           // { id, x, y, tex, w, h, lift, dx, dz, from, t0, flash } creature (si muovono)
 let spriteTex = {};         // texture delle creature per url
 let items = [];             // gli oggetti (billboard piccoli), ricostruiti a ogni cambio
@@ -123,7 +124,7 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = []; haltUntil = 0;
-    gl = null; canvas = null; meshes = []; sprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
+    gl = null; canvas = null; meshes = []; sprites = []; propSprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
 function loadLevel(rows, creatures, itemList) {
@@ -238,6 +239,7 @@ const KEYS = {
 
 function setLevel(rows) {
     rowsNow = rows;
+    propSprites = [];
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
     const solid = c => '#KkNhwvV'.includes(c);
@@ -267,7 +269,12 @@ function setLevel(rows) {
             if (nsPassage) quad(t, [x + m, lift, y + 0.5], [x + 1 - m, lift, y + 0.5], [x + 1 - m, 1 + lift, y + 0.5], [x + m, 1 + lift, y + 0.5]);
             else quad(t, [x + 0.5, lift, y + 1 - m], [x + 0.5, lift, y + m], [x + 0.5, 1 + lift, y + m], [x + 0.5, 1 + lift, y + 1 - m]);
         }
-        if ('BCIRAbeufQy'.includes(c)) buildProp(c, x, y, g);
+        if (c === 'Q') {                                // (1.111.13) il sarcofago: l'immagine dell'utente, in piedi al centro della casella
+            const s = { x, y, tex: null, w: 0.92, h: 0.48, lift: 0, dx: 0, dz: 0, flash: 0 };
+            loadSprite(s, 'assets/CrawlerImages/coffin.webp');
+            propSprites.push(s);
+        }
+        else if ('BCIRAbeufy'.includes(c)) buildProp(c, x, y, g);
     }
     for (const m of meshes) gl.deleteBuffer(m.buf);
     meshes = Object.entries(groups).map(([k, v]) => {
@@ -515,7 +522,7 @@ function frame(now) {
     gl.uniform1f(prog.uCut, 0.4);
     const bars = [];
     picks = [];
-    for (const s of sprites.concat(items)) {
+    for (const s of sprites.concat(items, propSprites)) {
         if (!s.tex) continue;
         let px = s.x, py = s.y;
         if (s.from) {                                                       // una creatura che si sposta
