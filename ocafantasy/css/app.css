@@ -1377,3 +1377,7 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-new-mode small { opacity: .8; line-height: 1.35; }
 .gg-new-mode:hover, .gg-new-mode:focus-visible { border-color: var(--gold, #d9b04a); outline: none; box-shadow: 0 0 0 2px rgba(217,176,74,.35); }
 .gg-cloud-choice { display: grid; gap: 10px; }
+/* (1.110.3) Scendere insieme in una finestra aperta dal pulsante accanto alla strategia */
+.gg-spi-tg-dialog { width: min(760px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; }
+.gg-spi-tg-dialog > h3 { margin-top: 0; }
+.gg-spi-tg-on { border-color: var(--gold); color: var(--gold); }
