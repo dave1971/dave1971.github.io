@@ -53,7 +53,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
-        trap: makeTexture(paintTrap), trapDarts: makeTexture(paintTrap), trapDartsSpent: makeTexture(paintTrapSprung), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
+        trap: makeTexture(paintTrap), trapDarts: makeTexture(paintTrap), trapDartsSpent: makeTexture(paintTrapSprung), trapGas: makeTexture(paintTrap), trapGasSpent: makeTexture(paintTrapSprung), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
         wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap), wallDartsSpent: makeTexture(paintWallTrap),
         // gli arredi (1.78.0)
@@ -67,6 +67,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts', true);   // armata: con l'alone rosso
     if (th.dartsSpentImg) loadWallImage(th.dartsSpentImg, thName && thCond !== undefined ? cond : null, 'wallDartsSpent');   // (1.111.10) le bocche vuote
     if (th.dartPlateSpentImg) loadWallImage(th.dartPlateSpentImg, null, 'trapDartsSpent');
+    if (th.gasImg) { loadWallImage(th.gasImg, null, 'trapGas', true); loadWallImage(th.gasImg, null, 'trapGasSpent'); }   // (1.111.14) il gas: armata con l'alone
     if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
     if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts', true);     // (1.111.9) armata: alone rosso
     if (th.leverImg) loadWallImage(th.leverImg, null, 'lever0');           // abbassata (spenta)
@@ -244,7 +245,7 @@ function setLevel(rows) {
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
     const solid = c => '#KkNhwvV'.includes(c);
     const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent' };
-    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', O: 'pitOpen', ';': 'trapLine' };
+    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -281,7 +282,7 @@ function setLevel(rows) {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' ? 0.3 : k === 'wall' ? themeGlow : 0 };
+        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' ? 0.3 : k === 'wall' ? themeGlow : 0 };
     });
 }
 
@@ -867,7 +868,8 @@ const THEMES = {
              ceilImg: 'assets/CrawlerImages/floor_crypt.webp',                                                     // (1.111.7) il soffitto: le stesse lastre
              leverFrames: ['assets/CrawlerImages/wall_crypt_lever_45.webp', 'assets/CrawlerImages/wall_crypt_lever_90.webp', 'assets/CrawlerImages/wall_crypt_lever_135.webp'],
              dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
-             dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.111.10) scattate o disinnescate
+             dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
+             gasImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp',                                              // (1.111.12) la nicchia
              leverImg: 'assets/CrawlerImages/wall_crypt_lever_down.webp', leverUpImg: 'assets/CrawlerImages/wall_crypt_lever_up.webp' },   // (1.111.7) la leva
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
