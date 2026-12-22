@@ -71,6 +71,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.leverImg) loadWallImage(th.leverImg, null, 'lever0');           // abbassata (spenta)
     if (th.leverUpImg) loadWallImage(th.leverUpImg, null, 'lever1');       // alzata (tirata)
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
+    loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
     leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = new URL(u, document.baseURI).href; return i; }) : null;
     glyphTex = {};
     spriteBuf = gl.createBuffer();
