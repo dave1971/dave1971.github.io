@@ -13,6 +13,11 @@
 // Mondo: la casella (x, y) occupa [x, x+1] in X e [y, y+1] in Z; muri alti 1, occhi a 0.5.
 // Nord = -Z (yaw 0), Est = +X (yaw 90 gradi).
 // =====================================================================================================
+// (1.113.1) le immagini con la versione del gioco nell'indirizzo (la stessa ?v= con cui si carica questo modulo):
+// cambiando un'immagine senza cambiarle nome, il browser non tiene quella vecchia.
+const ASSET_V = new URL(import.meta.url).searchParams.get('v') || '';
+function assetUrl(u) { const x = new URL(u, document.baseURI); if (ASSET_V) x.searchParams.set('v', ASSET_V); return x.href; }
+
 
 let gl = null, canvas = null, dotnet = null, prog = null, raf = 0;
 let meshes = [];            // { tex, buf, count, cut, glow }
@@ -78,7 +83,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
     if (th.nicheImg) loadWallImage(th.nicheImg, thName && thCond !== undefined ? cond : null, 'niche');
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
-    leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = new URL(u, document.baseURI).href; return i; }) : null;
+    leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = assetUrl(u); return i; }) : null;
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList);
@@ -464,7 +469,7 @@ function loadSprite(s, url) {
         for (const w of entry.waiting) { w.tex = t; w.h = w.w * entry.ratio; }
         entry.waiting = [];
     };
-    img.src = new URL(url, document.baseURI).href;
+    img.src = assetUrl(url);
 }
 
 // ---------------------------------------------------------------------------------------------- disegno
@@ -733,7 +738,7 @@ function loadWallImage(url, cond, key = 'wall', halo = false) {
         if (key === 'lever0' || key === 'lever1') leverEnds[key] = img;
         imageIntoTexture(target, img, cond, halo);
     };
-    img.src = new URL(url, document.baseURI).href;
+    img.src = assetUrl(url);
 }
 
 // halo (1.111.9): una trappola armata e scoperta ha l'alone rosso anche sopra l'immagine, come il disegno di prima
@@ -869,6 +874,7 @@ const THEMES = {
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
              floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt,   // (1.111.4) il pavimento
              ceilImg: 'assets/CrawlerImages/floor_crypt.webp',                                                     // (1.111.7) il soffitto: le stesse lastre
+             // (1.113.1) la leva a lancetta (HRCatacombaLevaOrologio): giu' = le 4 e mezza, su = mezzo giro in senso orario
              leverFrames: ['assets/CrawlerImages/wall_crypt_lever_45.webp', 'assets/CrawlerImages/wall_crypt_lever_90.webp', 'assets/CrawlerImages/wall_crypt_lever_135.webp'],
              dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
              dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
