@@ -94,6 +94,8 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.leverUpImg) loadWallImage(th.leverUpImg, null, 'lever1');       // alzata (tirata)
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
     if (th.nicheImg) loadWallImage(th.nicheImg, thName && thCond !== undefined ? cond : null, 'niche');
+    if (th.trapImg) loadWallImage(th.trapImg, null, 'trap', true);          // (1.114.3) le altre trappole a pavimento (fuoco, allarme...): armata con l'alone
+    if (th.trapSpentImg) loadWallImage(th.trapSpentImg, null, 'sprung');     // scattate o disinnescate
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
     leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = assetUrl(u); return i; }) : null;
     glyphTex = {};
@@ -985,6 +987,14 @@ const THEMES = {
              leverImg: 'assets/CrawlerImages/wall_crypt_lever_down.webp', leverUpImg: 'assets/CrawlerImages/wall_crypt_lever_up.webp' },   // (1.111.7) la leva
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
     cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp' },
+    // (1.114.3) le fogne sotto il Mercato (capitolo 2): i mattoni dell'utente (HRSewers*) per muri, pavimento e volta; la nicchia;
+    // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
+    sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
+             nicheImg: 'assets/CrawlerImages/wall_sewer_niche.webp',
+             dartPlateImg: 'assets/CrawlerImages/floor_sewer_darts.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
+             spikesImg: 'assets/CrawlerImages/floor_sewer_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
+             gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp', bladesImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
+             trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
