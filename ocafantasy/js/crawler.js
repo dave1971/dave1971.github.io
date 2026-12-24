@@ -983,6 +983,8 @@ const THEMES = {
              bladesImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',                                      // (1.112.1) le bocche delle lame: il muro coi fori                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp',                                              // (1.111.12) la nicchia
              leverImg: 'assets/CrawlerImages/wall_crypt_lever_down.webp', leverUpImg: 'assets/CrawlerImages/wall_crypt_lever_up.webp' },   // (1.111.7) la leva
+    // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
+    cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp' },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
 };
