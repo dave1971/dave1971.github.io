@@ -1074,6 +1074,13 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-chapel .gg-estate-cell.open { background: #9a9282; } .gg-estate-chapel .gg-estate-cell.rock { background: #2e2a26; }
 .gg-estate-undercroft .gg-estate-cell.open { background: #6e6a64; } .gg-estate-undercroft .gg-estate-cell.rock { background: #221f1d; }
 @media (max-width: 560px) { .gg-estate-offer, .gg-estate-head { grid-template-columns: 1fr; } }
+/* (1.114.0) la casa dell'eroe: le caselle all'aperto (verdi, per ogni ambiente), il bosco da disboscare, dove va una porta */
+.gg-estate-map .gg-estate-cell.open.out { background: #5f7f3f; }
+.gg-estate-undercroft .gg-estate-cell.open.out { background: #7a7470; }
+.gg-estate-map .gg-estate-cell.rock.dig.out { background: #26391b; outline-color: rgba(150, 220, 120, .5); }
+.gg-estate-map .gg-estate-cell.rock.dig.out:hover { background: #3a5a2a; }
+.gg-estate-map .gg-estate-cell.rock.dig.doorable { box-shadow: inset 0 0 0 2px rgba(160, 106, 58, .7); }
+.gg-estate-map .gg-estate-cell.rock.dig.out.picked, .gg-estate-map .gg-estate-cell.rock.dig.doorable.picked { background: #f2c14e; }
 /* Il dungeon personale, Fase B (1.86.0): arredare dal cantiere e il giro in prima persona */
 .gg-estate-map button.gg-estate-cell { color: inherit; font: inherit; font-size: 13px; }
 .gg-estate-map button.gg-estate-cell.open { cursor: pointer; }

@@ -41,7 +41,9 @@ const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
 
 // ----------------------------------------------------------------------------------------- API (Blazor)
 
-export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList, theme) {
+// (1.114.0) decor: per la proprieta' dell'eroe, una riga per riga della pianta ('0' + 1 all'aperto, + 2 il baule del cuore);
+// furniture: il campionario dei mobili [{ m: segno, e: emoji, img, w, flat, glow, tint, o: all'aperto }]
+export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList, theme, decor, furniture) {
     dispose();
     canvas = canvasEl; dotnet = dotnetRef;
     gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
@@ -68,6 +70,16 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         coffin: makeTexture(paintCoffin), embers: makeTexture(paintEmbers)
     };
     themeGlow = th.glow || 0;
+    // (1.114.0) all'aperto: l'erba (o il selciato), il cielo e gli alberi (o la siepe, il muro del cimitero) al posto dei muri;
+    // la facciata della casa vista da fuori usa la stessa texture dei muri di dentro
+    textures.ground = makeTexture(th.ground || paintGrass); textures.sky = makeTexture(paintSky);
+    textures.outWall = makeTexture(th.outWall || paintTreeLine); textures.wallOut = textures.wall;
+    textures.heartChest = chestTexture();
+    FURN = {};
+    for (const f of furniture || []) {
+        FURN[f.m] = f;
+        if (f.flat) { textures['furn:' + f.m] = flatTexture(f); if (f.img) loadWallImage(f.img, null, 'furn:' + f.m); }
+    }
     if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
     if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts', true);   // armata: con l'alone rosso
     if (th.dartsSpentImg) loadWallImage(th.dartsSpentImg, thName && thCond !== undefined ? cond : null, 'wallDartsSpent');   // (1.111.10) le bocche vuote
@@ -86,7 +98,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = assetUrl(u); return i; }) : null;
     glyphTex = {};
     spriteBuf = gl.createBuffer();
-    loadLevel(rows, creatures, itemList);
+    loadLevel(rows, creatures, itemList, decor);
     cam = { x: x + 0.5, z: y + 0.5, yaw: facing * Math.PI / 2 };
     onKey = e => {
         const t = e.target && e.target.tagName;
@@ -136,7 +148,8 @@ export function dispose() {
     gl = null; canvas = null; meshes = []; sprites = []; propSprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
-function loadLevel(rows, creatures, itemList) {
+function loadLevel(rows, creatures, itemList, decor) {
+    decorNow = decor || null;
     setLevel(rows);
     sprites = [];
     setCreatures(creatures || [], false);
@@ -172,7 +185,7 @@ let pendingCreatures = null;
 function apply(r) {
     if (!r || !gl) return;
     if (r.creatures || r.newLevel) { clearTimeout(pendingCreatures); pendingCreatures = null; }
-    if (r.newLevel) loadLevel(r.rows, r.creatures, r.items);
+    if (r.newLevel) loadLevel(r.rows, r.creatures, r.items, r.decor);
     else {
         if (r.rows) { animateLevers(rowsNow, r.rows); setLevel(r.rows); }
         if (r.items) setItems(r.items);
@@ -246,12 +259,21 @@ const KEYS = {
 
 // ---------------------------------------------------------------------------------------------- scena
 
+// (1.114.0) la proprieta' dell'eroe: le caselle all'aperto e il baule del cuore (decor), i mobili (FURN)
+let decorNow = null;
+let FURN = {};
+const OUT_H = 2;            // all'aperto gli alberi e la facciata della casa sono alti il doppio, il cielo sta lassu'
+
 function setLevel(rows) {
     rowsNow = rows;
     propSprites = [];
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
     const solid = c => '#KkNhwvVsS'.includes(c);
+    const deco = (x, y) => decorNow && y >= 0 && y < decorNow.length && x >= 0 && x < decorNow[y].length ? decorNow[y].charCodeAt(x) - 48 : 0;
+    const out = (x, y) => (deco(x, y) & 1) === 1;
+    const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
+    const nearInside = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) return true; return false; };
     const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent' };
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
@@ -260,15 +282,28 @@ function setLevel(rows) {
         const c = at(x, y);
         if (solid(c)) {
             // una faccia per ogni lato che da' su una casella aperta (leve e nicchie si vedono da ogni lato aperto)
-            const t = g(wallTex[c]);
-            if (!solid(at(x, y - 1))) quad(t, [x + 1, 0, y], [x, 0, y], [x, 1, y], [x + 1, 1, y]);
-            if (!solid(at(x, y + 1))) quad(t, [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 1, y + 1], [x, 1, y + 1]);
-            if (!solid(at(x - 1, y))) quad(t, [x, 0, y], [x, 0, y + 1], [x, 1, y + 1], [x, 1, y]);
-            if (!solid(at(x + 1, y))) quad(t, [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, 1, y], [x + 1, 1, y + 1]);
+            // (1.114.0) verso una casella all'aperto: alta il doppio, alberi (o siepe...) oppure la facciata della casa
+            const face = (nx, ny) => g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall') : wallTex[c]);
+            const hh = (nx, ny) => out(nx, ny) ? OUT_H : 1;
+            let h;
+            if (!solid(at(x, y - 1))) { h = hh(x, y - 1); quad(face(x, y - 1), [x + 1, 0, y], [x, 0, y], [x, h, y], [x + 1, h, y], NO_NORMAL, 1, h); }
+            if (!solid(at(x, y + 1))) { h = hh(x, y + 1); quad(face(x, y + 1), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, h, y + 1], [x, h, y + 1], NO_NORMAL, 1, h); }
+            if (!solid(at(x - 1, y))) { h = hh(x - 1, y); quad(face(x - 1, y), [x, 0, y], [x, 0, y + 1], [x, h, y + 1], [x, h, y], NO_NORMAL, 1, h); }
+            if (!solid(at(x + 1, y))) { h = hh(x + 1, y); quad(face(x + 1, y), [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, h, y], [x + 1, h, y + 1], NO_NORMAL, 1, h); }
             continue;
         }
-        quad(g(floorTex[c] || 'floor'), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
-        quad(g('ceil'), [x, 1, y], [x + 1, 1, y], [x + 1, 1, y + 1], [x, 1, y + 1]);
+        const o = out(x, y);
+        quad(g(floorTex[c] || (o ? 'ground' : 'floor')), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
+        if (o) quad(g('sky'), [x, OUT_H, y], [x + 1, OUT_H, y], [x + 1, OUT_H, y + 1], [x, OUT_H, y + 1]);
+        else {
+            quad(g('ceil'), [x, 1, y], [x + 1, 1, y], [x + 1, 1, y + 1], [x, 1, y + 1]);
+            // (1.114.0) sopra la porta di casa, vista da fuori: la facciata fra l'architrave e il cielo
+            if (out(x, y - 1)) quad(g('wallOut'), [x + 1, 1, y], [x, 1, y], [x, OUT_H, y], [x + 1, OUT_H, y]);
+            if (out(x, y + 1)) quad(g('wallOut'), [x, 1, y + 1], [x + 1, 1, y + 1], [x + 1, OUT_H, y + 1], [x, OUT_H, y + 1]);
+            if (out(x - 1, y)) quad(g('wallOut'), [x, 1, y], [x, 1, y + 1], [x, OUT_H, y + 1], [x, OUT_H, y]);
+            if (out(x + 1, y)) quad(g('wallOut'), [x + 1, 1, y + 1], [x + 1, 1, y], [x + 1, OUT_H, y], [x + 1, OUT_H, y + 1]);
+        }
+        if (deco(x, y) & 2) propSprites.push({ x, y, tex: textures.heartChest, w: 0.62, h: 0.44, lift: 0, dx: 0, dz: 0, flash: 0, glow: o ? 0.42 : 0.12 });   // il baule del cuore
         if ('DdLGg'.includes(c)) {
             // il battente sta a meta' casella, di traverso al passaggio; aperta = sollevata quasi tutta nel soffitto
             const lift = c === 'd' || c === 'g' ? 0.88 : 0;
@@ -284,13 +319,17 @@ function setLevel(rows) {
             propSprites.push(s);
         }
         else if ('BCIRAbeufy'.includes(c)) buildProp(c, x, y, g);
+        else if (FURN[c]) placeFurniture(FURN[c], x, y, g, o);
     }
     for (const m of meshes) gl.deleteBuffer(m.buf);
     meshes = Object.entries(groups).map(([k, v]) => {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) ? 0.5 : 0, glow: k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' ? 0.3 : k === 'wall' ? themeGlow : 0 };
+        const furn = k.startsWith('furn:') ? FURN[k.slice(5)] : null;
+        const daylight = { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 }[k];     // (1.114.0) all'aperto: luce del giorno, senza tremolio
+        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
+                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' ? 0.3 : k === 'wall' ? themeGlow : 0) };
     });
 }
 
@@ -439,6 +478,65 @@ function cylinder(out, cx, cz, rs, ys, n, uRep) {
         }
 }
 
+// (1.114.0) Un mobile del campionario: in piedi, un'immagine rivolta verso chi guarda (l'immagine dell'utente o, finche'
+// manca, la sua emoji); i "piatti" (tappeti, aiuole, cerchi magici) stesi sul pavimento.
+function placeFurniture(f, x, y, g, outside) {
+    if (f.flat) {
+        const a = x + 0.5 - f.w / 2, b = x + 0.5 + f.w / 2, c = y + 0.5 - f.w / 2, d = y + 0.5 + f.w / 2;
+        quad(g('furn:' + f.m), [a, 0.012, d], [b, 0.012, d], [b, 0.012, c], [a, 0.012, c]);
+        return;
+    }
+    const s = { x, y, tex: null, w: f.w, h: f.w, lift: 0, dx: 0, dz: 0, flash: 0, glow: Math.max(f.glow || 0, outside ? 0.4 : 0) };
+    if (f.img) loadSprite(s, f.img); else s.tex = glyph(f.e);
+    propSprites.push(s);
+}
+
+// Il segnaposto di un mobile "piatto": un rettangolo del suo colore con l'emoji in mezzo.
+function flatTexture(f) {
+    return canvasTexture(128, 128, g => {
+        g.fillStyle = f.tint || '#5a4630';
+        roundRect(g, 6, 6, 116, 116, 18); g.fill();
+        g.strokeStyle = 'rgba(255,230,180,0.35)'; g.lineWidth = 4; roundRect(g, 14, 14, 100, 100, 12); g.stroke();
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+        g.fillText(f.e, 64, 70);
+    });
+}
+
+// Il baule del cuore: legno scuro, bande e serratura d'oro.
+function chestTexture() {
+    return canvasTexture(128, 92, g => {
+        g.fillStyle = '#5b3a1e'; g.fillRect(10, 40, 108, 48);                          // la cassa
+        g.fillStyle = '#6e4724'; g.beginPath(); g.moveTo(10, 42); g.quadraticCurveTo(64, 0, 118, 42); g.closePath(); g.fill();   // il coperchio a volta
+        g.fillStyle = '#d8a93a';
+        for (const bx of [24, 98]) { g.fillRect(bx, 18, 8, 70); }                        // le bande
+        g.fillRect(10, 40, 108, 6);
+        g.fillStyle = '#f2cf6a'; g.fillRect(56, 46, 16, 18);                              // la serratura
+        g.fillStyle = '#3a2410'; g.fillRect(62, 52, 4, 8);
+        g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 2; g.strokeRect(10, 40, 108, 48);
+    });
+}
+
+function canvasTexture(w, h, paint) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    paint(c.getContext('2d'));
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+}
+
+function roundRect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
 function disc(out, cx, cz, r, y, n) {
     for (let i = 0; i < n; i++) {
         const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
@@ -519,7 +617,7 @@ function frame(now) {
     gl.uniform1f(prog.uFlash, 0);
     for (const m of meshes) {
         gl.uniform1f(prog.uCut, m.cut);
-        gl.uniform1f(prog.uGlow, m.glow > 0 ? m.glow * (0.8 + 0.2 * Math.sin(now / 230)) : 0);
+        gl.uniform1f(prog.uGlow, m.glow > 0 ? (m.steady ? m.glow : m.glow * (0.8 + 0.2 * Math.sin(now / 230))) : 0);
         bindTex(textures[m.tex]);
         draw(m.buf, m.count);
     }
@@ -533,6 +631,7 @@ function frame(now) {
     picks = [];
     for (const s of sprites.concat(items, propSprites)) {
         if (!s.tex) continue;
+        gl.uniform1f(prog.uGlow, s.glow || 0);                             // (1.114.0) i mobili all'aperto e quelli che fanno luce
         let px = s.x, py = s.y;
         if (s.from) {                                                       // una creatura che si sposta
             const k = Math.min(1, (now - s.t0) / STEP_MS);
@@ -864,11 +963,12 @@ function paintCeiling(g, rnd) {
 
 // ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
 const THEMES = {
-    cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams },
+    // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
+    cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams, outWall: paintHedge },
     cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock },
     tower: { wall: paintWallAshlar, floor: paintFloorFlags, ceil: paintCeilAshlar },
-    chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault },
-    undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick },
+    chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault, outWall: paintGraveWall },
+    undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick, ground: paintFloorCobbles, outWall: paintWallBrick },
     // (1.101.0) i livelli degli Atti II e III ("theme" nel file del livello)
     // (1.111.2) la parete della cripta e' un'immagine (i loculi sigillati del cimitero); paintWallCrypt resta finche' non arriva
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
@@ -985,6 +1085,48 @@ function paintEmbers(g, rnd) {
 }
 
 // Lo stato della casa sulle texture: malandata = macchie, crepe e ragnatele; bella = una luce calda e pulita.
+// ---- (1.114.0) all'aperto ----------------------------------------------------------------------------
+function paintGrass(g, rnd) {
+    g.fillStyle = '#3d5a26'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${20 + rnd() * 30},${50 + rnd() * 40},${10 + rnd() * 20},0.35)`; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 6 + rnd() * 16, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 420; i++) {                                                     // i fili d'erba
+        const x = rnd() * 128, y = rnd() * 128, h = 3 + rnd() * 6;
+        g.strokeStyle = shade(90 + rnd() * 50, 130 + rnd() * 60, 50 + rnd() * 30, 0.8); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y - h); g.stroke();
+    }
+    for (let i = 0; i < 6; i++) { g.fillStyle = rnd() < 0.5 ? '#e8e070' : '#f2f2f2'; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 1.4, 0, Math.PI * 2); g.fill(); }
+}
+function paintSky(g, rnd) {
+    const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#6f9fd8'); gr.addColorStop(1, '#9cc3ea');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 7; i++) {                                                       // qualche nuvola
+        const cx = rnd() * 128, cy = rnd() * 128;
+        for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.arc(cx + (rnd() - 0.5) * 30, cy + (rnd() - 0.5) * 10, 6 + rnd() * 9, 0, Math.PI * 2); g.fill(); }
+    }
+}
+function paintTreeLine(g, rnd) {
+    const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#24401c'); gr.addColorStop(1, '#16260f');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 4; i++) { const x = 8 + i * 32 + (rnd() - 0.5) * 10; g.fillStyle = '#3b2a1a'; g.fillRect(x, 70, 7, 58); }   // i tronchi
+    for (let i = 0; i < 70; i++) {                                                      // le chiome
+        g.fillStyle = shade(40 + rnd() * 30, 80 + rnd() * 50, 30 + rnd() * 20, 0.6 + rnd() * 0.5);
+        g.beginPath(); g.arc(rnd() * 128, rnd() * 96, 8 + rnd() * 14, 0, Math.PI * 2); g.fill();
+    }
+}
+function paintHedge(g, rnd) {
+    g.fillStyle = '#2f4a1f'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 160; i++) { g.fillStyle = shade(50 + rnd() * 30, 95 + rnd() * 50, 35 + rnd() * 20, 0.55 + rnd() * 0.5); g.beginPath(); g.ellipse(rnd() * 128, rnd() * 128, 3 + rnd() * 4, 2 + rnd() * 3, rnd() * 3, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#5a4128'; g.fillRect(0, 112, 128, 4); g.fillRect(0, 122, 128, 3);    // la staccionata davanti
+    for (let x = 4; x < 128; x += 16) g.fillRect(x, 104, 4, 24);
+}
+function paintGraveWall(g, rnd) {
+    g.fillStyle = '#2e3a2a'; g.fillRect(0, 0, 128, 70);                                 // alberi scuri sopra il muretto
+    for (let i = 0; i < 40; i++) { g.fillStyle = shade(40, 60 + rnd() * 30, 40, 0.5 + rnd() * 0.5); g.beginPath(); g.arc(rnd() * 128, rnd() * 64, 6 + rnd() * 10, 0, Math.PI * 2); g.fill(); }
+    for (let row = 0; row < 4; row++)                                                    // il muretto di pietre del cimitero
+        for (let x = (row % 2) * -10; x < 128; x += 22) { g.fillStyle = shade(118, 114, 104, 0.6 + rnd() * 0.4); g.fillRect(x + 1, 72 + row * 14, 20, 12); }
+    grain(g, rnd, 900, 0.15);
+}
+
 function dressed(paint, cond) {
     const f = function (g, rnd) {
         paint(g, rnd);
