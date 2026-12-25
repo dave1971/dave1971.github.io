@@ -1447,3 +1447,34 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-gear-extra .gg-music input { flex: 1; }
 .gg-gear-menu, .gg-gear-menu * { box-sizing: border-box; }
 .gg-gear-menu .gg-account-btn { max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* (1.114.9) LA SPIRALE SUL TELEFONO (verticale): in uno schermo la vista con le sei frecce sopra, i quattro eroi e la mappa.
+   Il diario sulla vista e' una riga sola: un tocco lo apre per intero (e lo richiude). */
+.gg-crawl-pad-ov { display: none; }
+.gg-crawl-msgs .gg-crawl-log { cursor: pointer; }
+@media (max-width: 700px) {
+  .gg-crawl-view { aspect-ratio: 4 / 3; }
+  .gg-crawl-pad-ov { display: grid; grid-template-columns: repeat(3, 40px); grid-auto-rows: 34px; gap: 4px; position: absolute; left: 50%; bottom: 8px;
+    transform: translateX(-50%); z-index: 4; }
+  .gg-crawl-pad-ov button { padding: 0; font-size: 18px; color: #fff; background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.28); border-radius: 8px;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .gg-crawl-pad-ov button:active { background: rgba(231,184,74,.45); }
+  .gg-crawl-side > .gg-crawl-pad, .gg-crawl-side > .gg-crawl-rows { display: none; }
+  .gg-crawl-hud .gg-crawl-ground, .gg-crawl-hud .gg-crawl-bag { max-width: calc(50% - 74px); flex-wrap: wrap; }
+  .gg-crawl-bottom { bottom: 84px; left: 6px; right: 6px; z-index: 5; }
+  .gg-crawl-msgs .gg-crawl-log { max-height: 18px; padding-right: 34px; }
+  .gg-crawl-msgs:not(.open) .gg-crawl-log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gg-crawl-msgs:not(.open) .gg-crawl-log li:not(:first-child) { display: none; }
+  .gg-crawl-msgs.open .gg-crawl-log { max-height: 46vw; }
+  .gg-crawl-msgs-toggle { right: 6px; }
+  .gg-crawl-map { max-height: 34vh; }
+  .gg-crawl-die { transform: scale(.72); transform-origin: top right; top: 4px; right: 4px; }
+  .gg-crawl-hud { left: 6px; right: 6px; bottom: 6px; }
+  .gg-crawl-hud .gg-crawl-hud-label { font-size: 11px; padding: 0 2px; }
+  .gg-crawl-hud .gg-crawl-item { width: 28px; height: 28px; font-size: 16px; }
+  .gg-crawl-hud .gg-crawl-bag { justify-content: flex-end; }
+}
+/* (1.114.9) la versione piu' piccola, cosi' l'ingranaggio sta sulla stessa riga del titolo anche sul telefono */
+.gg-top-short { font-size: 13px; }
+.gg-top-ver { font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+@media (max-width: 420px) { .gg-top-compact .gg-brand h1 { font-size: 19px; } .gg-top-compact .gg-logo { font-size: 22px; } .gg-top-compact .gg-brand { gap: 6px; } }
