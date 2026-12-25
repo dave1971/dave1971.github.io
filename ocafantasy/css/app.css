@@ -1448,31 +1448,60 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-gear-menu, .gg-gear-menu * { box-sizing: border-box; }
 .gg-gear-menu .gg-account-btn { max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* (1.114.9) LA SPIRALE SUL TELEFONO (verticale): in uno schermo la vista con le sei frecce sopra, i quattro eroi e la mappa.
-   Il diario sulla vista e' una riga sola: un tocco lo apre per intero (e lo richiude). */
+/* (1.114.10) IL FONDO DELLA VISTA: cosa c'e' davanti; la riga degli oggetti a terra (sinistra), delle frecce (telefono, al centro)
+   e della sacca (destra); sotto, il diario largo quanto la vista. */
+.gg-crawl-bottom { bottom: 8px; left: 8px; right: 8px; align-items: stretch; }
+.gg-crawl-bottom .gg-crawl-ahead { align-self: center; }
+.gg-crawl-bottom .gg-crawl-hud { position: static; align-items: flex-end; }
 .gg-crawl-pad-ov { display: none; }
 .gg-crawl-msgs .gg-crawl-log { cursor: pointer; }
-@media (max-width: 700px) {
-  .gg-crawl-view { aspect-ratio: 4 / 3; }
-  .gg-crawl-pad-ov { display: grid; grid-template-columns: repeat(3, 40px); grid-auto-rows: 34px; gap: 4px; position: absolute; left: 50%; bottom: 8px;
-    transform: translateX(-50%); z-index: 4; }
+
+/* (1.114.9-10) TELEFONO, in verticale (stretto) o in orizzontale (basso): le sei frecce sulla vista, il diario una riga sola
+   (un tocco lo apre per intero e lo richiude), il D20 e i riquadri a destra piu' piccoli. */
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+  .gg-crawl-bottom { left: 6px; right: 6px; bottom: 6px; gap: 4px; z-index: 5; }
+  .gg-crawl-bottom .gg-crawl-hud { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; }
+  .gg-crawl-hud .gg-crawl-ground { grid-column: 1; justify-self: start; }
+  .gg-crawl-hud .gg-crawl-pad-ov { grid-column: 2; }
+  .gg-crawl-hud .gg-crawl-bag { grid-column: 3; justify-self: end; margin-left: 0; }
+  .gg-crawl-pad-ov { display: grid; grid-template-columns: repeat(3, 40px); grid-auto-rows: 34px; gap: 4px; pointer-events: auto; }
   .gg-crawl-pad-ov button { padding: 0; font-size: 18px; color: #fff; background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.28); border-radius: 8px;
     cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .gg-crawl-pad-ov button:active { background: rgba(231,184,74,.45); }
   .gg-crawl-side > .gg-crawl-pad, .gg-crawl-side > .gg-crawl-rows { display: none; }
-  .gg-crawl-hud .gg-crawl-ground, .gg-crawl-hud .gg-crawl-bag { max-width: calc(50% - 74px); flex-wrap: wrap; }
-  .gg-crawl-bottom { bottom: 84px; left: 6px; right: 6px; z-index: 5; }
   .gg-crawl-msgs .gg-crawl-log { max-height: 18px; padding-right: 34px; }
   .gg-crawl-msgs:not(.open) .gg-crawl-log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gg-crawl-msgs:not(.open) .gg-crawl-log li:not(:first-child) { display: none; }
-  .gg-crawl-msgs.open .gg-crawl-log { max-height: 46vw; }
+  .gg-crawl-msgs.open .gg-crawl-log { max-height: 45vh; }
   .gg-crawl-msgs-toggle { right: 6px; }
-  .gg-crawl-map { max-height: 34vh; }
   .gg-crawl-die { transform: scale(.72); transform-origin: top right; top: 4px; right: 4px; }
-  .gg-crawl-hud { left: 6px; right: 6px; bottom: 6px; }
   .gg-crawl-hud .gg-crawl-hud-label { font-size: 11px; padding: 0 2px; }
   .gg-crawl-hud .gg-crawl-item { width: 28px; height: 28px; font-size: 16px; }
-  .gg-crawl-hud .gg-crawl-bag { justify-content: flex-end; }
+  .gg-crawl-ground, .gg-crawl-bag { padding: 3px 5px; }
+}
+/* in verticale: la vista un po' piu' alta, la mappa piu' bassa */
+@media (max-width: 700px) {
+  .gg-crawl-view { aspect-ratio: 4 / 3; }
+  .gg-crawl-map { max-height: 34vh; }
+}
+/* (1.114.10) TELEFONO IN ORIZZONTALE: la vista a sinistra alta quanto lo schermo, a destra gli eroi e la mappa (il resto scorre) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .gg-top-compact { margin-bottom: 4px; }
+  .gg-top-compact .gg-brand h1 { font-size: 18px; }
+  .gg-top-compact .gg-logo { font-size: 20px; }
+  .gg-gear-btn { font-size: 16px; padding: 2px 8px; }
+  .gg-wide { padding: 4px 10px; }
+  .gg-crawl { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  .gg-crawl-view { height: calc(100vh - 50px); height: calc(100dvh - 50px); width: auto; max-width: 58vw; aspect-ratio: 4 / 3; max-height: none; }
+  .gg-crawl-side { max-height: calc(100vh - 50px); max-height: calc(100dvh - 50px); overflow-y: auto; overflow-x: hidden; padding: 6px 8px; gap: 6px; }
+  .gg-crawl-side > * { flex-shrink: 0; }
+  .gg-crawl-side > h2 { font-size: 14px; margin: 0; }
+  .gg-crawl-party { gap: 4px; }
+  .gg-crawl-slot { min-height: 38px; padding: 3px 4px; }
+  .gg-crawl-slot img { width: 26px; height: 26px; }
+  .gg-crawl-slot small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gg-crawl-belt-slot { height: 20px; }
+  .gg-crawl-map { max-height: 46vh; }
 }
 /* (1.114.9) la versione piu' piccola, cosi' l'ingranaggio sta sulla stessa riga del titolo anche sul telefono */
 .gg-top-short { font-size: 13px; }
