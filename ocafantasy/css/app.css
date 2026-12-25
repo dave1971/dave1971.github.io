@@ -1427,3 +1427,23 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-spi-city-acts .gg-crawl-acts { align-items: stretch; }
 .gg-spi-city-acts .gg-crawl-acts > .gg-btn { min-width: 0; white-space: normal; line-height: 1.2; }
 .gg-spi-city-acts .gg-spi-gold { display: flex; align-items: center; flex: 0 0 auto; }
+
+/* (1.114.8) la barra compatta della Spirale: dado, nome, versione e l'ingranaggio; il menu a tendina sotto a destra */
+.gg-top-compact { flex-wrap: nowrap; margin-bottom: 10px; position: relative; }
+.gg-top-compact .gg-brand { min-width: 0; gap: 10px; }
+.gg-top-compact .gg-brand h1 { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gg-top-short { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.gg-gear-btn { font-size: 20px; padding: 4px 10px; flex: 0 0 auto; }
+.gg-gear-btn.on { border-color: var(--gold); }
+.gg-gear-shade { position: fixed; inset: 0; z-index: 60; }
+.gg-gear-menu { position: absolute; right: 12px; top: 56px; z-index: 61; width: min(300px, calc(100vw - 24px)); padding: 10px;
+  display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.gg-gear-menu > .gg-btn, .gg-gear-extra > .gg-btn { width: 100%; text-align: left; justify-content: flex-start; text-decoration: none; }
+.gg-gear-menu a.gg-btn { color: var(--ink); display: block; }
+.gg-gear-menu .gg-lang select { flex: 1; }
+.gg-gear-menu hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+.gg-gear-extra { display: flex; flex-direction: column; gap: 6px; }
+.gg-gear-extra .gg-music { display: flex; align-items: center; gap: 8px; }
+.gg-gear-extra .gg-music input { flex: 1; }
+.gg-gear-menu, .gg-gear-menu * { box-sizing: border-box; }
+.gg-gear-menu .gg-account-btn { max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
