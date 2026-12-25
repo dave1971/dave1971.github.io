@@ -1507,3 +1507,6 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-top-short { font-size: 13px; }
 .gg-top-ver { font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
 @media (max-width: 420px) { .gg-top-compact .gg-brand h1 { font-size: 19px; } .gg-top-compact .gg-logo { font-size: 22px; } .gg-top-compact .gg-brand { gap: 6px; } }
+/* (1.114.12) il nome dell'oggetto davanti: un clic lo raccoglie */
+.gg-crawl-ahead-pick { pointer-events: auto; cursor: pointer; font: inherit; border-color: var(--gold); }
+.gg-crawl-ahead-pick:hover { background: rgba(231,184,74,.25); }
