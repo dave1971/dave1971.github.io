@@ -1421,3 +1421,9 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-buffs li.bad { border-left-color: rgba(240,150,60,.85); background: rgba(240,140,40,.10); }
 .gg-buff-glyph { display: inline-block; width: 1.3em; text-align: center; }
 .gg-crawl-slot:not(.empty) { padding-right: 28px; }
+
+/* (1.114.7) i pulsanti della citta' su due righe: in alto la citta', sotto la compagnia; il testo va a capo invece di uscire */
+.gg-spi-city-acts { display: grid; gap: 6px; margin: 8px 0; }
+.gg-spi-city-acts .gg-crawl-acts { align-items: stretch; }
+.gg-spi-city-acts .gg-crawl-acts > .gg-btn { min-width: 0; white-space: normal; line-height: 1.2; }
+.gg-spi-city-acts .gg-spi-gold { display: flex; align-items: center; flex: 0 0 auto; }
