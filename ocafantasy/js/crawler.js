@@ -1107,6 +1107,7 @@ const THEMES = {
     // (1.115.9) i mattoni (HRCantinaWall), il pavimento nuovo (HRCantinaFloor) e il muro incrinato da sfondare (HRCantinaCracked)
     cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp', wallImg: 'assets/CrawlerImages/wall_cellar.webp',
               crackedImg: 'assets/CrawlerImages/wall_cellar_cracked.webp',
+              nicheImg: 'assets/CrawlerImages/wall_cellar_niche.webp',   // (1.115.10) la nicchia (HRCantinaNicchia)
               // (1.115.1) prova: le bocche dei dardi trasparenti sopra il muro disegnato (armata, scattata o disinnescata)
               // (1.115.7) armata: le bocche vuote + le punte 3D (dartTips) e l'alone; scattata: le bocche vuote
               dartsOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
