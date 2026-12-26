@@ -285,6 +285,17 @@ function setLevel(rows) {
     const out = (x, y) => (deco(x, y) & 1) === 1;
     const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
     const nearInside = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) return true; return false; };
+    const MOUTHS = 'wvVsS';
+    // la faccia (dx,dy) della bocca in (x,y) guarda il passaggio della trappola se, andando in quella direzione, si arriva
+    // all'altra bocca prima di un muro
+    const mouthFaces = (x, y, dx, dy) => {
+        for (let k = 1; k < 64; k++) {
+            const c2 = at(x + dx * k, y + dy * k);
+            if (MOUTHS.includes(c2)) return true;
+            if (solid(c2)) return false;
+        }
+        return false;
+    };
     const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent' };
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
@@ -294,7 +305,10 @@ function setLevel(rows) {
         if (solid(c)) {
             // una faccia per ogni lato che da' su una casella aperta (leve e nicchie si vedono da ogni lato aperto)
             // (1.114.0) verso una casella all'aperto: alta il doppio, alberi (o siepe...) oppure la facciata della casa
-            const face = (nx, ny) => g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall') : wallTex[c]);
+            // (1.115.8) le bocche di una trappola a parete solo sul lato che da' sul passaggio della trappola (fra le due bocche):
+            // sugli altri lati del blocco (un corridoio parallelo...) e' un muro qualunque
+            const face = (nx, ny) => g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall')
+                                       : MOUTHS.includes(c) && !mouthFaces(x, y, nx - x, ny - y) ? 'wall' : wallTex[c]);
             const hh = (nx, ny) => out(nx, ny) ? OUT_H : 1;
             let h;
             if (!solid(at(x, y - 1))) { h = hh(x, y - 1); quad(face(x, y - 1), [x + 1, 0, y], [x, 0, y], [x, h, y], [x + 1, h, y], NO_NORMAL, 1, h); }
@@ -302,7 +316,7 @@ function setLevel(rows) {
             if (!solid(at(x - 1, y))) { h = hh(x - 1, y); quad(face(x - 1, y), [x, 0, y], [x, 0, y + 1], [x, h, y + 1], [x, h, y], NO_NORMAL, 1, h); }
             if (!solid(at(x + 1, y))) { h = hh(x + 1, y); quad(face(x + 1, y), [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, h, y], [x + 1, h, y + 1], NO_NORMAL, 1, h); }
             if (c === 'v' && dartTips)                                   // (1.115.7) le punte 3D dalle bocche, su ogni lato aperto
-                for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (!solid(at(x + dx, y + dy))) addDartTips(g('dartMetal'), x, y, dx, dy);
+                for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (!solid(at(x + dx, y + dy)) && mouthFaces(x, y, dx, dy)) addDartTips(g('dartMetal'), x, y, dx, dy);
             continue;
         }
         const o = out(x, y);
