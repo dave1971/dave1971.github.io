@@ -111,6 +111,12 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.dartsSpentOvr) overlayOnWall(th, dress, 'wallDartsSpent', th.dartsSpentOvr, false, th.dartsOvrScale);
     // (1.115.14) le bocchette del gas (HR_Trap_Gas_Both) in trasparenza, uguali armate e scattate (armata: l'alone), in ogni tema:
     // sulla parete sempre, sul pavimento dove il tema non ha un'immagine sua del gas (le fogne)
+    // (1.115.16) la piastra a pressione (HRPiastraPressione, raddrizzata dall'alto) sul pavimento del tema: alzata e premuta
+    const plateOvr = th.plateOvr === undefined ? PLATE_OVR : th.plateOvr;
+    if (plateOvr) {
+        overlayOnWall(th, dress, 'plate0', plateOvr.up, false, PLATE_OVR_SCALE, true);
+        overlayOnWall(th, dress, 'plate1', plateOvr.down, false, PLATE_OVR_SCALE, true);
+    }
     const gasOvr = th.gasOvr === undefined ? GAS_OVR : th.gasOvr;
     if (gasOvr) {
         overlayOnWall(th, dress, 'wallGas', gasOvr, true, GAS_OVR_WALL);
@@ -1109,6 +1115,7 @@ function paintCeiling(g, rnd) {
 
 // ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
 const GAS_OVR = 'assets/CrawlerImages/gas_ovr.webp', GAS_OVR_WALL = 0.85;   // (1.115.14)
+const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/CrawlerImages/plate_ovr_down.webp' }, PLATE_OVR_SCALE = 0.8;   // (1.115.16)
 const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
     cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams, outWall: paintHedge },
