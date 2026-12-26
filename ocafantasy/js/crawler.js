@@ -124,6 +124,12 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.115.18) le scale (HR_Stairs): un vano nella parete del tema; ci si entra camminando e si cambia livello
     overlayOnWall(th, dress, 'stairsDownWall', STAIRS_OVR.down, false, 1);
     overlayOnWall(th, dress, 'stairsUpWall', STAIRS_OVR.up, false, 1);
+    // (1.115.19) le lame dal muro (HR_Trap_WallBlades_Both) in trasparenza sulla parete del tema, uguali armate e scattate
+    // (armata e scoperta: l'alone); un tema puo' ancora avere un'immagine sua intera (bladesImg)
+    if (!th.bladesImg) {
+        overlayOnWall(th, dress, 'wallBlades', BLADES_OVR, true, BLADES_OVR_SCALE);
+        overlayOnWall(th, dress, 'wallBladesSpent', BLADES_OVR, false, BLADES_OVR_SCALE);
+    }
     const gasOvr = th.gasOvr === undefined ? GAS_OVR : th.gasOvr;
     if (gasOvr) {
         overlayOnWall(th, dress, 'wallGas', gasOvr, true, GAS_OVR_WALL);
@@ -1136,6 +1142,7 @@ function paintCeiling(g, rnd) {
 
 // ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
 const GAS_OVR = 'assets/CrawlerImages/gas_ovr.webp', GAS_OVR_WALL = 0.85;   // (1.115.14)
+const BLADES_OVR = 'assets/CrawlerImages/blades_ovr.webp', BLADES_OVR_SCALE = 0.9;   // (1.115.19)
 const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
 const STAIRS_OVR = { down: 'assets/CrawlerImages/stairs_down_ovr.webp', up: 'assets/CrawlerImages/stairs_up_ovr.webp' };
 const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/CrawlerImages/plate_ovr_down.webp' }, PLATE_OVR_SCALE = 0.8;   // (1.115.16)
@@ -1154,7 +1161,6 @@ const THEMES = {
              dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
              dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
              spikesImg: 'assets/CrawlerImages/floor_crypt_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.112.4) le punte: la piastra dei dardi
-             bladesImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',                                      // (1.112.1) le bocche delle lame: il muro coi fori                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
     // (1.115.9) i mattoni (HRCantinaWall), il pavimento nuovo (HRCantinaFloor) e il muro incrinato da sfondare (HRCantinaCracked)
@@ -1172,7 +1178,7 @@ const THEMES = {
              nicheImg: 'assets/CrawlerImages/wall_sewer_niche.webp',
              dartPlateImg: 'assets/CrawlerImages/floor_sewer_darts.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
              spikesImg: 'assets/CrawlerImages/floor_sewer_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
-             gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp', bladesImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
+             gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp',
              trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     // (1.115.14) i livelli infuocati (lago, cuore): la pietra con le crepe di lava dell'utente (HRVulcanoWall, HRVulcanoFloor)
