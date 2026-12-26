@@ -62,7 +62,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
         trap: makeTexture(paintTrap), trapDarts: makeTexture(paintTrap), trapDartsSpent: makeTexture(paintTrapSprung), trapGas: makeTexture(paintTrap), trapGasSpent: makeTexture(paintTrapSprung), trapSpikes: makeTexture(paintTrap), trapSpikesSpent: makeTexture(paintTrapSprung), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
-        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap), wallDartsSpent: makeTexture(paintWallTrap), wallBlades: makeTexture(paintWallTrap), wallBladesSpent: makeTexture(paintWallTrap),
+        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap), wallDartsSpent: makeTexture(paintWallTrap), wallBlades: makeTexture(paintWallTrap), wallBladesSpent: makeTexture(paintWallTrap), wallGas: makeTexture(paintWallTrap), wallGasSpent: makeTexture(paintWallTrap),
         // gli arredi (1.78.0)
         barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
         pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
@@ -109,6 +109,17 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     });
     if (th.dartsSpentOvr) overlayOnWall(th, dress, 'wallDartsSpent', th.dartsSpentOvr, false, th.dartsOvrScale);
+    // (1.115.14) le bocchette del gas (HR_Trap_Gas_Both) in trasparenza, uguali armate e scattate (armata: l'alone), in ogni tema:
+    // sulla parete sempre, sul pavimento dove il tema non ha un'immagine sua del gas (le fogne)
+    const gasOvr = th.gasOvr === undefined ? GAS_OVR : th.gasOvr;
+    if (gasOvr) {
+        overlayOnWall(th, dress, 'wallGas', gasOvr, true, GAS_OVR_WALL);
+        overlayOnWall(th, dress, 'wallGasSpent', gasOvr, false, GAS_OVR_WALL);
+        if (!th.gasImg) {
+            overlayOnWall(th, dress, 'trapGas', gasOvr, true, 1, true);
+            overlayOnWall(th, dress, 'trapGasSpent', gasOvr, false, 1, true);
+        }
+    }
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList, decor);
@@ -290,12 +301,12 @@ function setLevel(rows) {
     propSprites = [];
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNhwvVsS'.includes(c);
+    const solid = c => '#KkNhwvVsSqX'.includes(c);
     const deco = (x, y) => decorNow && y >= 0 && y < decorNow.length && x >= 0 && x < decorNow[y].length ? decorNow[y].charCodeAt(x) - 48 : 0;
     const out = (x, y) => (deco(x, y) & 1) === 1;
     const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
     const nearInside = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) return true; return false; };
-    const MOUTHS = 'wvVsS';
+    const MOUTHS = 'wvVsSqX';
     // la faccia (dx,dy) della bocca in (x,y) guarda il passaggio della trappola se, andando in quella direzione, si arriva
     // all'altra bocca prima di un muro
     const mouthFaces = (x, y, dx, dy) => {
@@ -306,7 +317,7 @@ function setLevel(rows) {
         }
         return false;
     };
-    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent' };
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent', q: 'wallGas', X: 'wallGasSpent' };
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
@@ -367,7 +378,7 @@ function setLevel(rows) {
         const furn = k.startsWith('furn:') ? FURN[k.slice(5)] : null;
         const daylight = { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 }[k];     // (1.114.0) all'aperto: luce del giorno, senza tremolio
         return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
-                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' ? 0.3 : k === 'wall' ? themeGlow : 0) };
+                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' || k === 'wallGas' ? 0.3 : k === 'wall' ? themeGlow : 0) };
     });
 }
 
@@ -376,7 +387,7 @@ function setLevel(rows) {
 function setItems(list) {
     items = [];
     const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
-    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwvVsS'.includes(rowsNow[y][x]);
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwvVsSqX'.includes(rowsNow[y][x]);
     for (const it of list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
@@ -940,21 +951,23 @@ function buildLevers(th, dress, cond) {
 
 // (1.115.1) Un elemento trasparente (le bocche di una trappola...) sopra la parete del tema: l'immagine HR se c'e', il disegno se no.
 // scale (1.115.6): il ritaglio rimpicciolito al centro della parete (1 = tutta la parete)
-function overlayOnWall(th, dress, key, overUrl, halo, scale = 1) {
+// (1.115.14) onFloor: sopra il pavimento del tema invece che sulla parete
+function overlayOnWall(th, dress, key, overUrl, halo, scale = 1, onFloor = false) {
     const target = textures[key];
+    const baseImg = onFloor ? th.floorImg : th.wallImg;
     const load = u => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = assetUrl(u); });
     const painted = () => {
-        const p = dress(th.wall || paintWall), c = document.createElement('canvas');
+        const p = dress(onFloor ? th.floor || paintFloor : th.wall || paintWall), c = document.createElement('canvas');
         c.width = c.height = 128;
         p(c.getContext('2d'), rng(p.name.length * 7919));
         return c;
     };
-    Promise.all([th.wallImg ? load(th.wallImg) : Promise.resolve(painted()), load(overUrl)]).then(([base, over]) => {
+    Promise.all([baseImg ? load(baseImg) : Promise.resolve(painted()), load(overUrl)]).then(([base, over]) => {
         if (!gl || textures[key] !== target || !base || !over) return;
         const c = document.createElement('canvas');
         c.width = c.height = 512;
         const g = c.getContext('2d');
-        g.imageSmoothingEnabled = !!th.wallImg;
+        g.imageSmoothingEnabled = !!baseImg;
         g.drawImage(base, 0, 0, 512, 512);
         g.imageSmoothingEnabled = true;
         const sz = 512 * Math.min(1, Math.max(0.1, scale || 1)), o = (512 - sz) / 2;
@@ -1095,6 +1108,7 @@ function paintCeiling(g, rnd) {
 }
 
 // ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
+const GAS_OVR = 'assets/CrawlerImages/gas_ovr.webp', GAS_OVR_WALL = 0.85;   // (1.115.14)
 const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
     cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams, outWall: paintHedge },
@@ -1109,7 +1123,6 @@ const THEMES = {
              ceilImg: 'assets/CrawlerImages/floor_crypt.webp',                                                     // (1.111.7) il soffitto: le stesse lastre
              dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
              dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
-             gasImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
              spikesImg: 'assets/CrawlerImages/floor_crypt_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.112.4) le punte: la piastra dei dardi
              bladesImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',                                      // (1.112.1) le bocche delle lame: il muro coi fori                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
@@ -1132,7 +1145,9 @@ const THEMES = {
              gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp', bladesImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
              trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
-    inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3 }
+    // (1.115.14) i livelli infuocati (lago, cuore): la pietra con le crepe di lava dell'utente (HRVulcanoWall, HRVulcanoFloor)
+    inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3,
+               wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp' }
 };
 
 // cripta: conci scuri con due file di loculi (nicchie funerarie), qualcuna con un teschio in fondo
