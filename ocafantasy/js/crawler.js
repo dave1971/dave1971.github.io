@@ -92,6 +92,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts', true);     // (1.111.9) armata: alone rosso
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
     if (th.nicheImg) loadWallImage(th.nicheImg, thName && thCond !== undefined ? cond : null, 'niche');
+    if (th.crackedImg) loadWallImage(th.crackedImg, thName && thCond !== undefined ? cond : null, 'cracked');   // (1.115.9) il muro incrinato da sfondare
     if (th.trapImg) loadWallImage(th.trapImg, null, 'trap', true);          // (1.114.3) le altre trappole a pavimento (fuoco, allarme...): armata con l'alone
     if (th.trapSpentImg) loadWallImage(th.trapSpentImg, null, 'sprung');     // scattate o disinnescate
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
@@ -1103,7 +1104,9 @@ const THEMES = {
              bladesImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',                                      // (1.112.1) le bocche delle lame: il muro coi fori                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
-    cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp',
+    // (1.115.9) i mattoni (HRCantinaWall), il pavimento nuovo (HRCantinaFloor) e il muro incrinato da sfondare (HRCantinaCracked)
+    cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp', wallImg: 'assets/CrawlerImages/wall_cellar.webp',
+              crackedImg: 'assets/CrawlerImages/wall_cellar_cracked.webp',
               // (1.115.1) prova: le bocche dei dardi trasparenti sopra il muro disegnato (armata, scattata o disinnescata)
               // (1.115.7) armata: le bocche vuote + le punte 3D (dartTips) e l'alone; scattata: le bocche vuote
               dartsOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
