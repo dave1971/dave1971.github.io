@@ -66,7 +66,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         // gli arredi (1.78.0)
         barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
         pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
-        bones: makeTexture(paintBones), debris: makeTexture(paintDebris), puddle: makeTexture(paintPuddle), straw: makeTexture(paintStraw),
+        bones: makeTexture(paintBones), remains: makeTexture(paintBones), debris: makeTexture(paintDebris), puddle: makeTexture(paintPuddle), straw: makeTexture(paintStraw),
         coffin: makeTexture(paintCoffin), embers: makeTexture(paintEmbers)
     };
     themeGlow = th.glow || 0;
@@ -95,7 +95,8 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.crackedImg) loadWallImage(th.crackedImg, thName && thCond !== undefined ? cond : null, 'cracked');   // (1.115.9) il muro incrinato da sfondare
     if (th.trapImg) loadWallImage(th.trapImg, null, 'trap', true);          // (1.114.3) le altre trappole a pavimento (fuoco, allarme...): armata con l'alone
     if (th.trapSpentImg) loadWallImage(th.trapSpentImg, null, 'sprung');     // scattate o disinnescate
-    loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
+    loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente; (1.115.12) ora solo decorazione sparsa
+    loadWallImage('assets/CrawlerImages/remains.webp', null, 'remains');    // (1.115.12) i resti dei mostri sconfitti (HRMonsterDefeated2)
     buildLevers(th, dress, thName && thCond !== undefined ? cond : null);   // (1.114.13) la leva trasparente sopra la parete del tema
     // (1.115.1) le bocche dei dardi in trasparenza sopra la parete (HR_Trap_Wall_Dart, vista frontale): armata con l'alone
     // (1.115.6) solo la vista frontale (la prospettiva la fa il motore), le bocche piu' piccole: dardi, non lance
@@ -346,7 +347,7 @@ function setLevel(rows) {
             loadSprite(s, 'assets/CrawlerImages/coffin.webp');
             propSprites.push(s);
         }
-        else if ('BCIRAbeufy'.includes(c)) buildProp(c, x, y, g);
+        else if ('BCIRAbeufyc'.includes(c)) buildProp(c, x, y, g);
         else if (FURN[c]) placeFurniture(FURN[c], x, y, g, o);
     }
     for (const m of meshes) gl.deleteBuffer(m.buf);
@@ -447,7 +448,7 @@ function vtx(out, p, u, v, n) { out.push(p[0], p[1], p[2], u, v, n[0], n[1], n[2
 // ------------------------------------------------------------------------------- gli arredi (1.78.0)
 // Quelli che ingombrano sono solidi veri (cilindri e scatole) illuminati dalla torcia; gli altri sono
 // disegnati sul pavimento. La disposizione cambia un poco da casella a casella, ma e' sempre la stessa.
-const DECALS = ['bones', 'debris', 'puddle', 'straw', 'embers'];
+const DECALS = ['bones', 'debris', 'puddle', 'straw', 'embers', 'remains'];   // (1.115.12) i resti dei mostri
 let themeGlow = 0;           // (1.101.0) l'inferno: le crepe di lava nei muri si vedono anche lontano
 
 function buildProp(c, x, y, g) {
@@ -506,7 +507,7 @@ function buildProp(c, x, y, g) {
             break;
         }
         default: {                                          // a terra: ossa, pietrisco, pozzanghera, paglia, braci
-            const tex = { b: 'bones', e: 'debris', u: 'puddle', f: 'straw', y: 'embers' }[c], m = 0.04, h = 0.006;
+            const tex = { b: 'bones', e: 'debris', u: 'puddle', f: 'straw', y: 'embers', c: 'remains' }[c], m = 0.04, h = 0.006;
             const k = [[x + m, y + 1 - m], [x + 1 - m, y + 1 - m], [x + 1 - m, y + m], [x + m, y + m]];
             const r = Math.floor(rnd() * 4), p = i => { const q = k[(i + r) % 4]; return [q[0], h, q[1]]; };
             quad(g(tex), p(0), p(1), p(2), p(3), [0, 1, 0]);
