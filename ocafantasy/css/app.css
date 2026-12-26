@@ -1510,3 +1510,8 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* (1.114.12) il nome dell'oggetto davanti: un clic lo raccoglie */
 .gg-crawl-ahead-pick { pointer-events: auto; cursor: pointer; font: inherit; border-color: var(--gold); }
 .gg-crawl-ahead-pick:hover { background: rgba(231,184,74,.25); }
+
+/* (1.115.0) le difficolta' superiori in citta' */
+.gg-spi-tiers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.gg-spi-tiers .gg-btn { padding: 4px 10px; font-size: 13px; }
+.gg-spi-tier-note { margin: 0 0 6px; }
