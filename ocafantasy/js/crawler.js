@@ -211,21 +211,35 @@ function setCreatures(list, animate) {
 //       fade (teletrasporto o scale), hurt (il party e' stato colpito), hits (id dei mostri colpiti),
 //       fxDelay (ms: un colpo magico e' in volo) e spellHits (i mostri che colpisce) }
 // Con un colpo magico i mostri restano dove sono finche' la sfera non arriva: poi lampeggiano e chi e' morto sparisce.
-let pendingCreatures = null;
+// (1.115.17) La sequenza: incantesimo lanciato, impatto (il lampo), poi il mostro morto sparisce e INSIEME compaiono i
+// suoi tesori e i resti (items e pianta aspettano con i mostri). Se arriva un'altra mossa prima, l'attesa si chiude subito.
+let pendingCreatures = null, pendingFlush = null;
+function flushPending() {
+    if (!pendingFlush) return;
+    clearTimeout(pendingCreatures); pendingCreatures = null;
+    const f = pendingFlush; pendingFlush = null; f();
+}
 function apply(r) {
     if (!r || !gl) return;
-    if (r.creatures || r.newLevel) { clearTimeout(pendingCreatures); pendingCreatures = null; }
+    flushPending();
     if (r.newLevel) loadLevel(r.rows, r.creatures, r.items, r.decor);
     else {
-        if (r.rows) { animateLevers(rowsNow, r.rows); setLevel(r.rows); }
-        if (r.items) setItems(r.items);
-        if (r.creatures && r.fxDelay > 0) {
-            const list = r.creatures, ids = r.spellHits || [];
+        const delayed = r.creatures && r.fxDelay > 0;
+        if (r.rows && !delayed) { animateLevers(rowsNow, r.rows); setLevel(r.rows); }
+        if (r.items && !delayed) setItems(r.items);
+        if (delayed) {
+            const list = r.creatures, ids = r.spellHits || [], rows = r.rows, its = r.items;
+            const land = () => {
+                if (!gl) return;                                             // nel frattempo la vista e' stata chiusa
+                if (rows) { animateLevers(rowsNow, rows); setLevel(rows); }
+                if (its) setItems(its);
+                setCreatures(list, true);
+            };
+            pendingFlush = land;
             pendingCreatures = setTimeout(() => {
-                pendingCreatures = null;
                 const t = performance.now();
                 for (const id of ids) { const s = sprites.find(s => s.id === id); if (s) s.flash = t; }
-                setTimeout(() => setCreatures(list, true), 220);               // il lampo si vede, poi chi e' morto sparisce
+                pendingCreatures = setTimeout(() => { pendingCreatures = null; const f = pendingFlush; pendingFlush = null; if (f) f(); }, 220);   // il lampo si vede, poi chi e' morto sparisce e cadono i tesori
             }, r.fxDelay);
         }
         else if (r.creatures) setCreatures(r.creatures, true);
