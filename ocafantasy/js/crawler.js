@@ -1183,7 +1183,8 @@ const THEMES = {
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     // (1.115.14) i livelli infuocati (lago, cuore): la pietra con le crepe di lava dell'utente (HRVulcanoWall, HRVulcanoFloor)
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3,
-               wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp' }
+               wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp',
+               ceilImg: 'assets/CrawlerImages/floor_volcano.webp' }   // (1.115.20) il soffitto: le stesse lastre del pavimento
 };
 
 // cripta: conci scuri con due file di loculi (nicchie funerarie), qualcuna con un teschio in fondo
