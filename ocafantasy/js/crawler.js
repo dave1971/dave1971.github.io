@@ -99,6 +99,13 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.115.1) le bocche dei dardi in trasparenza sopra la parete (HR_Trap_Wall_Dart, vista frontale): armata con l'alone
     // (1.115.6) solo la vista frontale (la prospettiva la fa il motore), le bocche piu' piccole: dardi, non lance
     if (th.dartsOvr) overlayOnWall(th, dress, 'wallDarts', th.dartsOvr, true, th.dartsOvrScale);
+    // (1.115.7) le punte dei dardi in 3D, che escono dalle bocche quando la trappola e' armata e scoperta
+    dartTips = !!th.dartTips; dartTipScale = th.dartsOvrScale || 1;
+    textures.dartMetal = canvasTexture(32, 32, g => {
+        const gr = g.createLinearGradient(0, 0, 32, 32);
+        gr.addColorStop(0, '#d9dde2'); gr.addColorStop(0.45, '#8d939b'); gr.addColorStop(0.55, '#b9bec5'); gr.addColorStop(1, '#4a4f56');
+        g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    });
     if (th.dartsSpentOvr) overlayOnWall(th, dress, 'wallDartsSpent', th.dartsSpentOvr, false, th.dartsOvrScale);
     glyphTex = {};
     spriteBuf = gl.createBuffer();
@@ -294,6 +301,8 @@ function setLevel(rows) {
             if (!solid(at(x, y + 1))) { h = hh(x, y + 1); quad(face(x, y + 1), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, h, y + 1], [x, h, y + 1], NO_NORMAL, 1, h); }
             if (!solid(at(x - 1, y))) { h = hh(x - 1, y); quad(face(x - 1, y), [x, 0, y], [x, 0, y + 1], [x, h, y + 1], [x, h, y], NO_NORMAL, 1, h); }
             if (!solid(at(x + 1, y))) { h = hh(x + 1, y); quad(face(x + 1, y), [x + 1, 0, y + 1], [x + 1, 0, y], [x + 1, h, y], [x + 1, h, y + 1], NO_NORMAL, 1, h); }
+            if (c === 'v' && dartTips)                                   // (1.115.7) le punte 3D dalle bocche, su ogni lato aperto
+                for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (!solid(at(x + dx, y + dy))) addDartTips(g('dartMetal'), x, y, dx, dy);
             continue;
         }
         const o = out(x, y);
@@ -378,6 +387,41 @@ function glyph(ch) {
 
 // quattro vertici in senso antiorario (basso-sx, basso-dx, alto-dx, alto-sx) -> due triangoli con uv.
 // Ogni vertice: posizione, uv e normale (0,0,0 = nessuna: muri e pavimenti hanno la luce piatta di sempre).
+// (1.115.7) LE PUNTE DEI DARDI IN RILIEVO: per ognuna delle cinque bocche (al centro della parete, rimpicciolite come il
+// ritaglio) un'asta e una piramide di metallo che escono dal muro lungo la normale della faccia, illuminate dalla torcia.
+let dartTips = false, dartTipScale = 1;
+const DART_MOUTHS = [0.1, 0.3, 0.5, 0.7, 0.9];          // i centri delle bocche nell'immagine frontale (a meta' altezza)
+function addDartTips(out, x, y, dx, dy) {
+    const n = [dx, 0, dy], L = [-dy, 0, dx], U = [0, 1, 0];
+    const cx = x + 0.5 + dx * 0.5, cz = y + 0.5 + dy * 0.5;
+    const k = dartTipScale / 0.6;                         // misure pensate per il ritaglio al 60%
+    const s = 0.009 * k, a = 0.05 * k, hh = 0.02 * k, a2 = 0.13 * k;
+    const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const neg = v => [-v[0], -v[1], -v[2]];
+    for (const m of DART_MOUTHS) {
+        const uu = 0.5 + (m - 0.5) * dartTipScale;
+        const bx = cx + L[0] * (0.5 - uu), bz = cz + L[2] * (0.5 - uu), by = 0.5;
+        const P = (l, up, o) => [bx + L[0] * l + n[0] * o, by + up, bz + L[2] * l + n[2] * o];
+        // l'asta: quattro lati
+        quad(out, P(s, -s, 0), P(s, -s, a), P(s, s, a), P(s, s, 0), L);
+        quad(out, P(-s, s, 0), P(-s, s, a), P(-s, -s, a), P(-s, -s, 0), neg(L));
+        quad(out, P(-s, s, 0), P(s, s, 0), P(s, s, a), P(-s, s, a), U);
+        quad(out, P(-s, -s, a), P(s, -s, a), P(s, -s, 0), P(-s, -s, 0), neg(U));
+        // la punta: una piramide dalla base (a) al vertice (a2)
+        const b = [P(-hh, -hh, a), P(hh, -hh, a), P(hh, hh, a), P(-hh, hh, a)], A = P(0, 0, a2), C = P(0, 0, a);
+        for (let i = 0; i < 4; i++) {
+            const p0 = b[i], p1 = b[(i + 1) % 4];
+            const e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], e2 = [A[0] - p0[0], A[1] - p0[1], A[2] - p0[2]];
+            let nn = norm([e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]);
+            const mid = [(p0[0] + p1[0]) / 2 - C[0], (p0[1] + p1[1]) / 2 - C[1], (p0[2] + p1[2]) / 2 - C[2]];
+            if (nn[0] * mid[0] + nn[1] * mid[1] + nn[2] * mid[2] < 0) nn = neg(nn);
+            vtx(out, p0, 0, 0, nn); vtx(out, p1, 1, 0, nn); vtx(out, A, 0.5, 1, nn);
+        }
+        // il fondo della punta (si vede guardando dal lato del muro)
+        quad(out, b[3], b[2], b[1], b[0], neg(n));
+    }
+}
+
 function quad(out, a, b, c, d, n = NO_NORMAL, su = 1, sv = 1) {
     const v = [[...a, 0, 0, ...n], [...b, su, 0, ...n], [...c, su, sv, ...n], [...d, 0, sv, ...n]];
     for (const i of [0, 1, 2, 0, 2, 3]) out.push(...v[i]);
@@ -1047,8 +1091,9 @@ const THEMES = {
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
     cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp',
               // (1.115.1) prova: le bocche dei dardi trasparenti sopra il muro disegnato (armata, scattata o disinnescata)
-              dartsOvr: 'assets/CrawlerImages/wall_darts_ovr.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
-              dartsOvrScale: 0.6 },                                         // (1.115.6) bocche piu' piccole: dardi, non lance
+              // (1.115.7) armata: le bocche vuote + le punte 3D (dartTips) e l'alone; scattata: le bocche vuote
+              dartsOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
+              dartsOvrScale: 0.6, dartTips: true },                         // (1.115.6) bocche piu' piccole: dardi, non lance
     // (1.114.3) le fogne sotto il Mercato (capitolo 2): i mattoni dell'utente (HRSewers*) per muri, pavimento e volta; la nicchia;
     // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
     sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
