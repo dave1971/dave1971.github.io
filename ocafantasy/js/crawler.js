@@ -57,6 +57,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     textures = {
         wall: makeTexture(dress(th.wall || paintWall)), door: makeTexture(paintDoor), floor: makeTexture(dress(th.floor || paintFloor)),
         ceil: makeTexture(dress(th.ceil || paintCeiling)), stairs: makeTexture(paintStairs), stairsUp: makeTexture(paintStairsUp),
+        stairsDownWall: makeTexture(dress(th.wall || paintWall)), stairsUpWall: makeTexture(dress(th.wall || paintWall)),
         locked: makeTexture(paintLocked), gate: makeTexture(paintGate), lever0: makeTexture(paintLeverDown),
         lever1: makeTexture(paintLeverUp), niche: makeTexture(paintNiche), cracked: makeTexture(paintCracked),
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
@@ -117,6 +118,12 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         overlayOnWall(th, dress, 'plate0', plateOvr.up, false, PLATE_OVR_SCALE, true);
         overlayOnWall(th, dress, 'plate1', plateOvr.down, false, PLATE_OVR_SCALE, true);
     }
+    // (1.115.18) la botola (HR_Trap_Floor): coperta di rami quando e' scoperta (con l'alone), aperta quando e' scattata
+    overlayOnWall(th, dress, 'pit', PIT_OVR.armed, true, PIT_OVR_SCALE, true);
+    overlayOnWall(th, dress, 'pitOpen', PIT_OVR.open, false, PIT_OVR_SCALE, true);
+    // (1.115.18) le scale (HR_Stairs): un vano nella parete del tema; ci si entra camminando e si cambia livello
+    overlayOnWall(th, dress, 'stairsDownWall', STAIRS_OVR.down, false, 1);
+    overlayOnWall(th, dress, 'stairsUpWall', STAIRS_OVR.up, false, 1);
     const gasOvr = th.gasOvr === undefined ? GAS_OVR : th.gasOvr;
     if (gasOvr) {
         overlayOnWall(th, dress, 'wallGas', gasOvr, true, GAS_OVR_WALL);
@@ -321,7 +328,7 @@ function setLevel(rows) {
     propSprites = [];
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNhwvVsSqX'.includes(c);
+    const solid = c => '#KkNhwvVsSqX<>'.includes(c);   // (1.115.18) le scale sono un vano nel muro
     const deco = (x, y) => decorNow && y >= 0 && y < decorNow.length && x >= 0 && x < decorNow[y].length ? decorNow[y].charCodeAt(x) - 48 : 0;
     const out = (x, y) => (deco(x, y) & 1) === 1;
     const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
@@ -337,7 +344,7 @@ function setLevel(rows) {
         }
         return false;
     };
-    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent', q: 'wallGas', X: 'wallGasSpent' };
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent', q: 'wallGas', X: 'wallGasSpent', '>': 'stairsDownWall', '<': 'stairsUpWall' };
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
@@ -407,7 +414,7 @@ function setLevel(rows) {
 function setItems(list) {
     items = [];
     const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
-    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwvVsSqX'.includes(rowsNow[y][x]);
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwvVsSqX<>'.includes(rowsNow[y][x]);
     for (const it of list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
@@ -1129,6 +1136,8 @@ function paintCeiling(g, rnd) {
 
 // ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
 const GAS_OVR = 'assets/CrawlerImages/gas_ovr.webp', GAS_OVR_WALL = 0.85;   // (1.115.14)
+const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
+const STAIRS_OVR = { down: 'assets/CrawlerImages/stairs_down_ovr.webp', up: 'assets/CrawlerImages/stairs_up_ovr.webp' };
 const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/CrawlerImages/plate_ovr_down.webp' }, PLATE_OVR_SCALE = 0.8;   // (1.115.16)
 const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
