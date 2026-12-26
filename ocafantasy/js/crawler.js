@@ -1112,7 +1112,7 @@ const THEMES = {
               // (1.115.1) prova: le bocche dei dardi trasparenti sopra il muro disegnato (armata, scattata o disinnescata)
               dartsOvr: 'assets/CrawlerImages/wall_darts_ovr.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
               // (1.115.4) e le viste laterali in prospettiva, per chi si avvicina lungo il corridoio
-              dartsSideOvr: 'assets/CrawlerImages/wall_darts_ovr_side.webp', dartsSideSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_side_unarmed.webp' },
+              dartsSideOvr: 'assets/CrawlerImages/wall_darts_ovr_side.webp', dartsSideSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_side1_unarmed.webp' },   // (1.115.5) Unarmed_Side1: la prospettiva del muro
     // (1.114.3) le fogne sotto il Mercato (capitolo 2): i mattoni dell'utente (HRSewers*) per muri, pavimento e volta; la nicchia;
     // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
     sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
