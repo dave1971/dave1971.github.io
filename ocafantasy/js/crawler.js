@@ -90,14 +90,12 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.spikesSpentImg) loadWallImage(th.spikesSpentImg, null, 'trapSpikesSpent');
     if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
     if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts', true);     // (1.111.9) armata: alone rosso
-    if (th.leverImg) loadWallImage(th.leverImg, null, 'lever0');           // abbassata (spenta)
-    if (th.leverUpImg) loadWallImage(th.leverUpImg, null, 'lever1');       // alzata (tirata)
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
     if (th.nicheImg) loadWallImage(th.nicheImg, thName && thCond !== undefined ? cond : null, 'niche');
     if (th.trapImg) loadWallImage(th.trapImg, null, 'trap', true);          // (1.114.3) le altre trappole a pavimento (fuoco, allarme...): armata con l'alone
     if (th.trapSpentImg) loadWallImage(th.trapSpentImg, null, 'sprung');     // scattate o disinnescate
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
-    leverFrames = th.leverFrames ? th.leverFrames.map(u => { const i = new Image(); i.src = assetUrl(u); return i; }) : null;
+    buildLevers(th, dress, thName && thCond !== undefined ? cond : null);   // (1.114.13) la leva trasparente sopra la parete del tema
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList, decor);
@@ -821,7 +819,7 @@ const leverEnds = {};
 // intermedie (circa 90 ms l'una) prima di fermarsi sull'immagine finale.
 function animateLevers(before, after) {
     if (!leverFrames || !before || before.length !== after.length || !leverEnds.lever0 || !leverEnds.lever1) return;
-    if (!leverFrames.every(i => i.complete && i.naturalWidth)) return;
+    if (!leverFrames.every(i => i instanceof HTMLCanvasElement || (i.complete && i.naturalWidth))) return;
     for (let y = 0; y < after.length; y++) for (let x = 0; x < after[y].length; x++) {
         const a = before[y][x], b = after[y][x];
         if (!(a === 'K' && b === 'k') && !(a === 'k' && b === 'K')) continue;
@@ -830,6 +828,41 @@ function animateLevers(before, after) {
         seq.forEach((img, i) => setTimeout(() => { if (gl && textures[key] === target) imageIntoTexture(target, img, null); }, i * 90));
         return;
     }
+}
+
+// (1.114.13) LA LEVA PER OGNI AMBIENTAZIONE: le immagini trasparenti dell'utente (HR_Lewer: una lancetta su un disco)
+// sopra la parete del tema, l'immagine HR se c'e' o il disegno. Giu' (spenta) = ore 6, su (tirata) = ore 12; tirandola
+// passa per le ore 9 (senso orario), tornando giu' al contrario.
+const LEVER_IMGS = { down: 'assets/CrawlerImages/lever_6.webp', mid: ['assets/CrawlerImages/lever_9.webp'], up: 'assets/CrawlerImages/lever_12.webp' };
+function buildLevers(th, dress, cond) {
+    leverFrames = null;
+    const t0 = textures.lever0, t1 = textures.lever1;
+    const load = u => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = assetUrl(u); });
+    const painted = () => {
+        const p = dress(th.wall || paintWall), c = document.createElement('canvas');
+        c.width = c.height = 128;
+        p(c.getContext('2d'), rng(p.name.length * 7919));
+        return c;
+    };
+    Promise.all([th.wallImg ? load(th.wallImg) : Promise.resolve(painted()), load(LEVER_IMGS.down), load(LEVER_IMGS.up), ...LEVER_IMGS.mid.map(load)])
+        .then(([base, down, up, ...mid]) => {
+            if (!gl || textures.lever0 !== t0 || !base || !down || !up) return;      // cambiato livello, o immagini mancanti: resta il disegno
+            const comp = over => {
+                const c = document.createElement('canvas');
+                c.width = c.height = 512;
+                const g = c.getContext('2d');
+                g.imageSmoothingEnabled = !!th.wallImg;                 // il disegno resta a pixel netti, come le altre pareti
+                g.drawImage(base, 0, 0, 512, 512);
+                g.imageSmoothingEnabled = true;
+                g.drawImage(over, 0, 0, 512, 512);
+                return c;
+            };
+            leverEnds.lever0 = comp(down); leverEnds.lever1 = comp(up);
+            leverFrames = mid.filter(Boolean).map(comp);
+            const c2 = th.wallImg ? cond : null;
+            imageIntoTexture(t0, leverEnds.lever0, c2);
+            imageIntoTexture(t1, leverEnds.lever1, c2);
+        });
 }
 
 function loadWallImage(url, cond, key = 'wall', halo = false) {
@@ -976,15 +1009,12 @@ const THEMES = {
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
              floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt,   // (1.111.4) il pavimento
              ceilImg: 'assets/CrawlerImages/floor_crypt.webp',                                                     // (1.111.7) il soffitto: le stesse lastre
-             // (1.113.1) la leva a lancetta (HRCatacombaLevaOrologio): giu' = le 4 e mezza, su = mezzo giro in senso orario
-             leverFrames: ['assets/CrawlerImages/wall_crypt_lever_45.webp', 'assets/CrawlerImages/wall_crypt_lever_90.webp', 'assets/CrawlerImages/wall_crypt_lever_135.webp'],
              dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
              dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
              gasImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
              spikesImg: 'assets/CrawlerImages/floor_crypt_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.112.4) le punte: la piastra dei dardi
              bladesImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',                                      // (1.112.1) le bocche delle lame: il muro coi fori                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
-             nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp',                                              // (1.111.12) la nicchia
-             leverImg: 'assets/CrawlerImages/wall_crypt_lever_down.webp', leverUpImg: 'assets/CrawlerImages/wall_crypt_lever_up.webp' },   // (1.111.7) la leva
+             nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
     cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp' },
     // (1.114.3) le fogne sotto il Mercato (capitolo 2): i mattoni dell'utente (HRSewers*) per muri, pavimento e volta; la nicchia;
