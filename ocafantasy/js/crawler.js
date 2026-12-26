@@ -97,10 +97,9 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
     buildLevers(th, dress, thName && thCond !== undefined ? cond : null);   // (1.114.13) la leva trasparente sopra la parete del tema
     // (1.115.1) le bocche dei dardi in trasparenza sopra la parete (HR_Trap_Wall_Dart, vista frontale): armata con l'alone
-    if (th.dartsOvr) overlayOnWall(th, dress, 'wallDarts', th.dartsOvr, true);
-    if (th.dartsSpentOvr) overlayOnWall(th, dress, 'wallDartsSpent', th.dartsSpentOvr, false);
-    dartArt = null;
-    if (th.dartsOvr && th.dartsSideOvr) buildDartArt(th, dress);     // (1.115.4) frontale in mezzo alla trappola, laterale avvicinandosi
+    // (1.115.6) solo la vista frontale (la prospettiva la fa il motore), le bocche piu' piccole: dardi, non lance
+    if (th.dartsOvr) overlayOnWall(th, dress, 'wallDarts', th.dartsOvr, true, th.dartsOvrScale);
+    if (th.dartsSpentOvr) overlayOnWall(th, dress, 'wallDartsSpent', th.dartsSpentOvr, false, th.dartsOvrScale);
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList, decor);
@@ -280,8 +279,6 @@ function setLevel(rows) {
     const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
     const nearInside = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) return true; return false; };
     const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent' };
-    for (const f of dartFaces) { gl.deleteTexture(textures[f.key]); delete textures[f.key]; }
-    dartFaces = [];
     const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
@@ -290,16 +287,7 @@ function setLevel(rows) {
         if (solid(c)) {
             // una faccia per ogni lato che da' su una casella aperta (leve e nicchie si vedono da ogni lato aperto)
             // (1.114.0) verso una casella all'aperto: alta il doppio, alberi (o siepe...) oppure la facciata della casa
-            const face = (nx, ny) => {
-                // (1.115.4) le bocche dei dardi: ogni faccia la sua texture, scelta da dove la si guarda (updateDartFaces)
-                if (dartArt && (c === 'v' || c === 'V')) {
-                    const key = 'dface:' + dartFaces.length;
-                    textures[key] = gl.createTexture();
-                    dartFaces.push({ key, x, y, dx: nx - x, dy: ny - y, armed: c === 'v', mode: null });
-                    return g(key);
-                }
-                return g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall') : wallTex[c]);
-            };
+            const face = (nx, ny) => g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall') : wallTex[c]);
             const hh = (nx, ny) => out(nx, ny) ? OUT_H : 1;
             let h;
             if (!solid(at(x, y - 1))) { h = hh(x, y - 1); quad(face(x, y - 1), [x + 1, 0, y], [x, 0, y], [x, h, y], [x + 1, h, y], NO_NORMAL, 1, h); }
@@ -345,8 +333,7 @@ function setLevel(rows) {
         const furn = k.startsWith('furn:') ? FURN[k.slice(5)] : null;
         const daylight = { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 }[k];     // (1.114.0) all'aperto: luce del giorno, senza tremolio
         return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
-                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' ? 0.3
-                       : k.startsWith('dface:') ? (dartFaces[+k.slice(6)]?.armed ? 0.3 : 0) : k === 'wall' ? themeGlow : 0) };
+                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' ? 0.3 : k === 'wall' ? themeGlow : 0) };
     });
 }
 
@@ -593,7 +580,6 @@ function frame(now) {
     if (!gl) return;
     raf = requestAnimationFrame(frame);
     resize();
-    updateDartFaces();
     let eye = cam;
     if (anim) {
         const k = Math.min(1, (now - anim.t0) / anim.dur);
@@ -883,59 +869,9 @@ function buildLevers(th, dress, cond) {
         });
 }
 
-// (1.115.4) LE BOCCHE DEI DARDI SECONDO IL PUNTO DI VISTA: dall'utente una vista frontale (da usare in mezzo alla trappola,
-// davanti alla parete) e una laterale in prospettiva (avvicinandosi lungo il corridoio); la laterale si specchia perche' le
-// bocche grandi stiano sempre dalla parte vicina. Per ogni faccia: il "sinistra" di chi la guarda e' (-dy, dx).
-let dartArt = null;
-let dartFaces = [];
-function buildDartArt(th, dress) {
-    const target = textures.wallDarts;
-    const load = u => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = assetUrl(u); });
-    const painted = () => {
-        const p = dress(th.wall || paintWall), c = document.createElement('canvas');
-        c.width = c.height = 128;
-        p(c.getContext('2d'), rng(p.name.length * 7919));
-        return c;
-    };
-    Promise.all([th.wallImg ? load(th.wallImg) : Promise.resolve(painted()), load(th.dartsOvr), load(th.dartsSpentOvr || th.dartsOvr),
-                 load(th.dartsSideOvr), load(th.dartsSideSpentOvr || th.dartsSideOvr)])
-        .then(([base, fa, fs, sa, ss]) => {
-            if (!gl || textures.wallDarts !== target || !base || !fa || !fs || !sa || !ss) return;
-            const comp = (over, mirror) => {
-                const c = document.createElement('canvas');
-                c.width = c.height = 512;
-                const g = c.getContext('2d');
-                g.imageSmoothingEnabled = !!th.wallImg;
-                g.drawImage(base, 0, 0, 512, 512);
-                g.imageSmoothingEnabled = true;
-                if (mirror) { g.save(); g.translate(512, 0); g.scale(-1, 1); g.drawImage(over, 0, 0, 512, 512); g.restore(); }
-                else g.drawImage(over, 0, 0, 512, 512);
-                return c;
-            };
-            dartArt = { armed: { front: comp(fa), side: comp(sa), sideM: comp(sa, true) }, spent: { front: comp(fs), side: comp(ss), sideM: comp(ss, true) } };
-            if (rowsNow && rowsNow.length) setLevel(rowsNow);
-        });
-}
-function updateDartFaces() {
-    if (!dartArt || !dartFaces.length) return;
-    const cx = Math.floor(cam.x), cz = Math.floor(cam.z);
-    for (const f of dartFaces) {
-        const nx = f.x + f.dx, ny = f.y + f.dy;
-        let mode;
-        if (cx === nx && cz === ny) mode = 'front';
-        else {
-            const lx = -f.dy, lz = f.dx;                                   // la sinistra di chi guarda la faccia
-            const d = (cam.x - (f.x + 0.5 + f.dx * 0.5)) * lx + (cam.z - (f.y + 0.5 + f.dy * 0.5)) * lz;
-            mode = d >= 0 ? 'side' : 'sideM';                              // vicino a sinistra: le bocche grandi a sinistra
-        }
-        if (mode === f.mode) continue;
-        f.mode = mode;
-        imageIntoTexture(textures[f.key], dartArt[f.armed ? 'armed' : 'spent'][mode], null, f.armed);
-    }
-}
-
 // (1.115.1) Un elemento trasparente (le bocche di una trappola...) sopra la parete del tema: l'immagine HR se c'e', il disegno se no.
-function overlayOnWall(th, dress, key, overUrl, halo) {
+// scale (1.115.6): il ritaglio rimpicciolito al centro della parete (1 = tutta la parete)
+function overlayOnWall(th, dress, key, overUrl, halo, scale = 1) {
     const target = textures[key];
     const load = u => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = assetUrl(u); });
     const painted = () => {
@@ -952,7 +888,8 @@ function overlayOnWall(th, dress, key, overUrl, halo) {
         g.imageSmoothingEnabled = !!th.wallImg;
         g.drawImage(base, 0, 0, 512, 512);
         g.imageSmoothingEnabled = true;
-        g.drawImage(over, 0, 0, 512, 512);
+        const sz = 512 * Math.min(1, Math.max(0.1, scale || 1)), o = (512 - sz) / 2;
+        g.drawImage(over, o, o, sz, sz);
         imageIntoTexture(target, c, null, halo);
     });
 }
@@ -1111,8 +1048,7 @@ const THEMES = {
     cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp',
               // (1.115.1) prova: le bocche dei dardi trasparenti sopra il muro disegnato (armata, scattata o disinnescata)
               dartsOvr: 'assets/CrawlerImages/wall_darts_ovr.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
-              // (1.115.4) e le viste laterali in prospettiva, per chi si avvicina lungo il corridoio
-              dartsSideOvr: 'assets/CrawlerImages/wall_darts_ovr_side.webp', dartsSideSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_side1_unarmed.webp' },   // (1.115.5) Unarmed_Side1: la prospettiva del muro
+              dartsOvrScale: 0.6 },                                         // (1.115.6) bocche piu' piccole: dardi, non lance
     // (1.114.3) le fogne sotto il Mercato (capitolo 2): i mattoni dell'utente (HRSewers*) per muri, pavimento e volta; la nicchia;
     // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
     sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
