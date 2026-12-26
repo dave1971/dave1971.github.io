@@ -96,6 +96,9 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.trapSpentImg) loadWallImage(th.trapSpentImg, null, 'sprung');     // scattate o disinnescate
     loadWallImage('assets/CrawlerImages/bones.webp', null, 'bones');        // (1.111.11) le ossa a terra: l'immagine dell'utente, in ogni livello
     buildLevers(th, dress, thName && thCond !== undefined ? cond : null);   // (1.114.13) la leva trasparente sopra la parete del tema
+    // (1.115.1) le bocche dei dardi in trasparenza sopra la parete (HR_Trap_Wall_Dart, vista frontale): armata con l'alone
+    if (th.dartsOvr) overlayOnWall(th, dress, 'wallDarts', th.dartsOvr, true);
+    if (th.dartsSpentOvr) overlayOnWall(th, dress, 'wallDartsSpent', th.dartsSpentOvr, false);
     glyphTex = {};
     spriteBuf = gl.createBuffer();
     loadLevel(rows, creatures, itemList, decor);
@@ -865,6 +868,29 @@ function buildLevers(th, dress, cond) {
         });
 }
 
+// (1.115.1) Un elemento trasparente (le bocche di una trappola...) sopra la parete del tema: l'immagine HR se c'e', il disegno se no.
+function overlayOnWall(th, dress, key, overUrl, halo) {
+    const target = textures[key];
+    const load = u => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = assetUrl(u); });
+    const painted = () => {
+        const p = dress(th.wall || paintWall), c = document.createElement('canvas');
+        c.width = c.height = 128;
+        p(c.getContext('2d'), rng(p.name.length * 7919));
+        return c;
+    };
+    Promise.all([th.wallImg ? load(th.wallImg) : Promise.resolve(painted()), load(overUrl)]).then(([base, over]) => {
+        if (!gl || textures[key] !== target || !base || !over) return;
+        const c = document.createElement('canvas');
+        c.width = c.height = 512;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = !!th.wallImg;
+        g.drawImage(base, 0, 0, 512, 512);
+        g.imageSmoothingEnabled = true;
+        g.drawImage(over, 0, 0, 512, 512);
+        imageIntoTexture(target, c, null, halo);
+    });
+}
+
 function loadWallImage(url, cond, key = 'wall', halo = false) {
     const target = textures[key], img = new Image();
     img.onload = () => {
@@ -1016,7 +1042,9 @@ const THEMES = {
              bladesImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',                                      // (1.112.1) le bocche delle lame: il muro coi fori                                        // (1.111.14) le bocchette del gas: le lastre coi fori   // (1.111.10) scattate o disinnescate
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
-    cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp' },
+    cellar: { floorImg: 'assets/CrawlerImages/floor_cellar.webp',
+              // (1.115.1) prova: le bocche dei dardi trasparenti sopra il muro disegnato (armata, scattata o disinnescata)
+              dartsOvr: 'assets/CrawlerImages/wall_darts_ovr.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp' },
     // (1.114.3) le fogne sotto il Mercato (capitolo 2): i mattoni dell'utente (HRSewers*) per muri, pavimento e volta; la nicchia;
     // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
     sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
