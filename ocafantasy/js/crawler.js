@@ -274,6 +274,14 @@ const KEYS = {
 
 // (1.114.0) la proprieta' dell'eroe: le caselle all'aperto e il baule del cuore (decor), i mobili (FURN)
 let decorNow = null;
+// (1.115.13) una nicchia col lato scritto nel livello (decor +4, lato in +8: 0 N, 1 E, 2 S, 3 W) si vede solo da quel lato
+const FACE_D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+function nicheSide(x, y, dx, dy) {
+    const v = decorNow && decorNow[y] ? decorNow[y].charCodeAt(x) - 48 : 0;
+    if (!(v & 4)) return true;
+    const [fx, fy] = FACE_D[(v >> 3) & 3];
+    return fx === dx && fy === dy;
+}
 let FURN = {};
 const OUT_H = 2;            // all'aperto gli alberi e la facciata della casa sono alti il doppio, il cielo sta lassu'
 
@@ -305,12 +313,13 @@ function setLevel(rows) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const c = at(x, y);
         if (solid(c)) {
-            // una faccia per ogni lato che da' su una casella aperta (leve e nicchie si vedono da ogni lato aperto)
+            // una faccia per ogni lato che da' su una casella aperta (le leve da ogni lato aperto; (1.115.13) le nicchie col lato scritto nel livello solo da quello)
             // (1.114.0) verso una casella all'aperto: alta il doppio, alberi (o siepe...) oppure la facciata della casa
             // (1.115.8) le bocche di una trappola a parete solo sul lato che da' sul passaggio della trappola (fra le due bocche):
             // sugli altri lati del blocco (un corridoio parallelo...) e' un muro qualunque
             const face = (nx, ny) => g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall')
-                                       : MOUTHS.includes(c) && !mouthFaces(x, y, nx - x, ny - y) ? 'wall' : wallTex[c]);
+                                       : MOUTHS.includes(c) && !mouthFaces(x, y, nx - x, ny - y) ? 'wall'
+                                       : c === 'N' && !nicheSide(x, y, nx - x, ny - y) ? 'wall' : wallTex[c]);   // (1.115.13)
             const hh = (nx, ny) => out(nx, ny) ? OUT_H : 1;
             let h;
             if (!solid(at(x, y - 1))) { h = hh(x, y - 1); quad(face(x, y - 1), [x + 1, 0, y], [x, 0, y], [x, h, y], [x + 1, h, y], NO_NORMAL, 1, h); }
@@ -372,7 +381,7 @@ function setItems(list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
             for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-                if (!open(it.x + dx, it.y + dz)) continue;
+                if (!open(it.x + dx, it.y + dz) || !nicheSide(it.x, it.y, dx, dz)) continue;   // (1.115.13) solo sul lato giusto
                 items.push({ x: it.x, y: it.y, tex, w: 0.26, h: 0.26, lift: 0.31, dx: dx * 0.56, dz: dz * 0.56 });
             }
         } else {
