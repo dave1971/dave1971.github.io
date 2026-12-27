@@ -764,6 +764,11 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-sheet-val { font-weight: 700; font-size: 16px; white-space: nowrap; }
 .gg-sheet-row.up .gg-sheet-val { color: #9fe07a; }
 .gg-sheet-row.down .gg-sheet-val { color: #f0a050; }
+/* (1.115.25) la finestra delle scale fra i capitoli e dei fattorini */
+.gg-exit { max-height: 86%; overflow-y: auto; }
+.gg-exit-porters { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 6px 0; cursor: pointer; }
+.gg-exit-items { display: grid; gap: 3px; text-align: left; max-height: 180px; overflow-y: auto; padding: 6px; background: rgba(0,0,0,.25); border-radius: 8px; margin: 4px 0; }
+.gg-exit-items label { display: flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; }
 .gg-spi-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gg-spi-hero-main small { color: var(--muted); }
 .gg-spi-skills { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
