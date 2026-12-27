@@ -746,6 +746,24 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-inv-btn { width: 48px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; font-size: 20px; line-height: 1; padding: 0; }
 .gg-spi-inv-btn:hover { border-color: var(--accent, #d9b44a); background: var(--panel-2); }
 .gg-spi-name { display: flex; align-items: center; gap: 2px; min-width: 0; }
+/* (1.115.24) la scheda del personaggio */
+.gg-sheet { width: min(640px, 94vw); max-height: 90vh; overflow-y: auto; }
+.gg-sheet-top { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 6px; }
+.gg-sheet-top img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+.gg-sheet-top-main { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.gg-sheet-top-main small { color: var(--muted); }
+.gg-sheet-points { color: #9fe07a !important; }
+.gg-sheet-rows { display: grid; gap: 4px; margin: 6px 0 10px; }
+.gg-sheet-row { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; background: var(--panel-2); border-left: 3px solid transparent; }
+.gg-sheet-row.up { border-left-color: rgba(110,200,110,.85); background: rgba(76,175,80,.10); }
+.gg-sheet-row.down { border-left-color: rgba(240,150,60,.85); background: rgba(240,140,40,.10); }
+.gg-sheet-glyph { text-align: center; font-size: 18px; }
+.gg-sheet-name { display: flex; flex-direction: column; min-width: 0; }
+.gg-sheet-name small { color: var(--muted); font-size: 12px; }
+.gg-sheet-parts { color: var(--text, #ddd) !important; opacity: .8; }
+.gg-sheet-val { font-weight: 700; font-size: 16px; white-space: nowrap; }
+.gg-sheet-row.up .gg-sheet-val { color: #9fe07a; }
+.gg-sheet-row.down .gg-sheet-val { color: #f0a050; }
 .gg-spi-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gg-spi-hero-main small { color: var(--muted); }
 .gg-spi-skills { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
