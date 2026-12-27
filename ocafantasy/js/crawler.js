@@ -38,6 +38,8 @@ const STEPS = new Set(['forward', 'back', 'left', 'right']);
 let queue = [], busy = false;           // comandi in attesa che finisca l'animazione (max 3)
 let onKey = null, onClick = null;
 const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
+const BAR_TOP = 0.86;                                                  // (1.115.34) le barre dei PV non salgono oltre: quella del drago grande restava fuori schermo
+const BIG_W = 1.2;                                                     // (1.115.34) da questa larghezza un mostro e' 'grosso' e nei gruppi va in seconda fila
 
 // ----------------------------------------------------------------------------------------- API (Blazor)
 
@@ -759,6 +761,15 @@ function frame(now) {
     gl.uniform1f(prog.uCut, 0.4);
     const bars = [];
     picks = [];
+    // (1.115.34) nei gruppi misti i mostri grossi (piu' larghi di una casella) stanno in seconda fila, al centro,
+    // e i piccoli davanti affiancati tra loro: cosi' un drago non copre la chimera che ha accanto
+    const rowOf = new Map(), cells = new Map();
+    for (const s of sprites) if (s.gn > 1) { const key = s.x + ',' + s.y; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(s); }
+    for (const g of cells.values()) {
+        const big = g.filter(s => s.w >= BIG_W), small = g.filter(s => s.w < BIG_W);
+        if (!big.length || !small.length) continue;
+        for (const [row, list] of [[1, big], [0, small]]) { list.sort((p, q) => p.gi - q.gi); list.forEach((s, i) => rowOf.set(s, { row, gi: i, gn: list.length })); }
+    }
     for (const s of sprites.concat(items, propSprites)) {
         if (!s.tex) continue;
         gl.uniform1f(prog.uGlow, s.glow || 0);                             // (1.114.0) i mobili all'aperto e quelli che fanno luce
@@ -770,8 +781,14 @@ function frame(now) {
         }
         gl.uniform1f(prog.uFlash, Math.max(s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0, s.tint || 0));
         // i gruppi stanno affiancati (rispetto a chi guarda) e un po' piu' piccoli
-        const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 ? 0.72 : 1;
-        const cx = px + 0.5 + s.dx + rx * side, cz = py + 0.5 + s.dz + rz * side, hw = s.w * k / 2, h = s.h * k, y0 = s.lift;
+        const r = rowOf.get(s), gi = r ? r.gi : s.gi, gn = r ? r.gn : s.gn;
+        const side = gn > 1 ? (gi - (gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 ? 0.72 : 1;
+        let bx = 0, bz = 0;
+        if (r) {                                                            // seconda fila: piu' lontano da chi guarda; prima fila: un filo piu' vicino
+            const back = r.row ? 0.38 : -0.12;                              // lungo la direzione dello sguardo
+            bx = fx * back; bz = fz * back;
+        }
+        const cx = px + 0.5 + s.dx + rx * side + bx, cz = py + 0.5 + s.dz + rz * side + bz, hw = s.w * k / 2, h = s.h * k, y0 = s.lift;
         const v = [];
         quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
         gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
@@ -779,7 +796,7 @@ function frame(now) {
         bindTex(s.tex);
         draw(spriteBuf, 6);
         if (s.monster) picks.push({ id: s.id, rect: screenRect(mvp, [[cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]]), d: Math.hypot(cx - ex, cz - ez) });
-        if (s.hp >= 0) bars.push({ cx, cz, y: y0 + h + 0.035, w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
+        if (s.hp >= 0) bars.push({ cx, cz, y: Math.min(y0 + h + 0.035, BAR_TOP), w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
     }
     // (1.102.9) le barre dei PV sopra i mostri, senza numeri: fondo scuro e riempimento verde / giallo / rosso,
     // di luce propria (non si scuriscono con la distanza) e rivolte verso chi guarda
