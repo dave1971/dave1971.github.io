@@ -1173,8 +1173,8 @@ const THEMES = {
     crypt: { wall: paintWallCrypt, wallImg: 'assets/CrawlerImages/wall_crypt.webp', dartsImg: 'assets/CrawlerImages/wall_crypt_darts.webp',   // (1.111.3) le bocche dei dardi
              floor: paintFloorCrypt, floorImg: 'assets/CrawlerImages/floor_crypt.webp', ceil: paintCeilCrypt,   // (1.111.4) il pavimento
              ceilImg: 'assets/CrawlerImages/floor_crypt.webp',                                                     // (1.111.7) il soffitto: le stesse lastre
-             dartPlateImg: 'assets/CrawlerImages/floor_crypt_darts.webp',                                         // (1.111.6) la piastra dei dardi
-             dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',
+             // (1.115.28) la piastra dei dardi: le grate comuni (DARTFLOOR_OVR) sopra il pavimento della cripta
+             dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',
              spikesImg: 'assets/CrawlerImages/floor_crypt_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.112.4) le punte: la piastra dei dardi
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
@@ -1191,7 +1191,7 @@ const THEMES = {
     // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
     sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
              nicheImg: 'assets/CrawlerImages/wall_sewer_niche.webp',
-             dartPlateImg: 'assets/CrawlerImages/floor_sewer_darts.webp', dartPlateSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
+             // (1.115.28) la piastra dei dardi: le grate comuni (DARTFLOOR_OVR) sopra i mattoni
              spikesImg: 'assets/CrawlerImages/floor_sewer_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
              gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp',
              trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
