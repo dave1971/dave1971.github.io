@@ -741,6 +741,12 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-hero { display: flex; gap: 8px; padding: 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
 .gg-spi-hero img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
 .gg-spi-hero-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+/* (1.115.23) sotto il ritratto lo zaino dell'inventario; nel nome la matita fra la corona e il nome */
+.gg-spi-hero-side { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+.gg-spi-inv-btn { width: 48px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; font-size: 20px; line-height: 1; padding: 0; }
+.gg-spi-inv-btn:hover { border-color: var(--accent, #d9b44a); background: var(--panel-2); }
+.gg-spi-name { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.gg-spi-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gg-spi-hero-main small { color: var(--muted); }
 .gg-spi-skills { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 .gg-spi-skills .gg-btn { padding: 2px 6px; font-size: 11px; }
