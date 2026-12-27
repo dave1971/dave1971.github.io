@@ -764,6 +764,15 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-sheet-val { font-weight: 700; font-size: 16px; white-space: nowrap; }
 .gg-sheet-row.up .gg-sheet-val { color: #9fe07a; }
 .gg-sheet-row.down .gg-sheet-val { color: #f0a050; }
+/* (1.115.26) i rivestimenti della proprieta' */
+.gg-estate-finish { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0; font-size: 13px; }
+.gg-estate-finish select { padding: 2px 6px; font-size: 13px; }
+.gg-finishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.gg-finish { background: var(--panel-2); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.gg-finish-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gg-finish-pics figure { margin: 0; text-align: center; }
+.gg-finish-pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.gg-finish-pics figcaption { font-size: 11px; color: var(--muted); }
 /* (1.115.25) la finestra delle scale fra i capitoli e dei fattorini */
 .gg-exit { max-height: 86%; overflow-y: auto; }
 .gg-exit-porters { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 6px 0; cursor: pointer; }

@@ -51,8 +51,12 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     prog = buildProgram();
     // il tema (1.86.0): pareti, pavimento e soffitto della proprieta' di un eroe; senza tema, il dungeon di sempre
     // "torre:1" = il tema e lo stato della casa (1.87.0: 0 malandata = sporco e ragnatele, 2 bella = pulita e calda)
-    const [thName, thCond] = String(theme || '').split(':');
-    const th = THEMES[thName] || {}, cond = thCond === undefined ? 1 : Number(thCond);
+    // (1.115.26) "torre:2:crypt:cellar": con la casa bella i rivestimenti del piano (le immagini dell'utente: pareti, pavimento e soffitto)
+    const [thName, thCond, finWall, finFloor] = String(theme || '').split(':');
+    const th = finWall ? { ...(THEMES[thName] || {}), wallImg: `assets/CrawlerImages/wall_${finWall}.webp`,
+                           floorImg: `assets/CrawlerImages/floor_${finFloor}.webp`, ceilImg: `assets/CrawlerImages/floor_${finFloor}.webp` }
+                       : THEMES[thName] || {};
+    const cond = thCond === undefined ? 1 : Number(thCond);
     const dress = p => (thName && THEMES[thName] ? dressed(p, cond) : p);
     textures = {
         wall: makeTexture(dress(th.wall || paintWall)), door: makeTexture(paintDoor), floor: makeTexture(dress(th.floor || paintFloor)),

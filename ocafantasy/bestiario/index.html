@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestiario della Spirale</title>
+<meta name="claude:search" content="Bestiario dei mostri di un gioco di ruolo a esplorazione in prima persona: una scheda per mostro con immagine, punti vita, danno, soglie del dado, iniziativa, esperienza e livelli in cui compare. Filtri per stato dell'immagine e elenco delle immagini ancora da assegnare. Tema scuro, simile a un codex o a un manuale dei mostri.">
+<style>:root{color-scheme:dark}</style>
+<style>
+:root { --bg:#14121a; --panel:#1f1c27; --panel2:#2a2634; --line:#3a3546; --text:#ece6f5; --muted:#a59cb8; --gold:#e2b74f; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header { padding: 28px 24px 12px; max-width: 1100px; margin: 0 auto; }
+h1 { margin: 0 0 4px; color: var(--gold); font-size: 30px; }
+header p { color: var(--muted); margin: 4px 0; }
+.bar { display:flex; flex-wrap:wrap; gap:6px; margin: 14px 0 6px; }
+.chip { background: var(--panel2); color: var(--text); border:1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor:pointer; font-size: 14px; }
+.chip.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.todo { background: var(--panel); border:1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 10px 0; }
+.todo h3 { margin: 4px 0; font-size: 16px; } .todo ul { margin: 6px 0; padding-left: 18px; columns: 2; } .todo li { margin: 2px 0; }
+main { max-width: 1100px; margin: 0 auto; padding: 0 24px 40px; display: grid; gap: 14px; }
+.act { color: var(--gold); margin: 18px 0 0; font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.beast { display: grid; grid-template-columns: 200px 1fr; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.beast[hidden] { display: none; }
+.pic { position: relative; background: radial-gradient(circle at 50% 40%, #3a3346, #17151d); border-radius: 10px; display:flex; align-items:flex-end; justify-content:center; min-height: 230px; overflow:hidden; border:2px solid transparent; }
+.pic.user { border-color: rgba(110,200,110,.6); } .pic.prov { border-color: rgba(230,200,80,.6); } .pic.classic { border-color: rgba(240,150,60,.7); } .pic.none { border-color: rgba(230,80,80,.7); }
+.pic img { max-width: 100%; max-height: 220px; object-fit: contain; margin-bottom: 26px; }
+.noimg { font-size: 64px; color: var(--muted); margin: auto; }
+.badge { position:absolute; left:0; right:0; bottom:0; background: rgba(0,0,0,.6); font-size: 12px; padding: 4px 6px; text-align:center; }
+h2 { margin: 0; font-size: 20px; } h2 small { color: var(--muted); font-weight: 400; font-size: 13px; }
+code { background: var(--panel2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.tags { display:flex; flex-wrap:wrap; gap:6px; margin: 6px 0; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--panel2); border:1px solid var(--line); }
+.tag.boss { border-color: var(--gold); color: var(--gold); } .tag.undead { border-color:#8fb0d8; color:#bcd4f0; } .tag.own { border-color:#a38ad8; color:#cbb8f0; }
+.desc { color: var(--muted); font-style: italic; margin: 4px 0 8px; }
+.stats { display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.st { background: var(--panel2); border-radius: 8px; padding: 5px 8px; display:flex; flex-direction:column; }
+.st span { color: var(--muted); font-size: 12px; } .st b { font-size: 16px; }
+.drops, .where, .note { margin: 8px 0 0; font-size: 14px; } .note { color: var(--muted); font-size: 12px; }
+details { margin-top: 8px; } summary { cursor:pointer; color: var(--muted); font-size: 13px; }
+table { border-collapse: collapse; margin-top: 6px; font-size: 13px; } td, th { border:1px solid var(--line); padding: 3px 8px; text-align:center; } th { background: var(--panel2); }
+@media (max-width: 640px) { .beast { grid-template-columns: 1fr; } .todo ul { columns: 1; } }
+</style></head><body>
+<header>
+  <h1>📖 Bestiario della Spirale</h1>
+  <p>23 mostri dei capitoli della Spirale, con le caratteristiche usate nel gioco (difficoltà Normale; le altre sotto ogni scheda) e l'immagine che usa la vista in prima persona.</p>
+  <p>Generato dai dati del gioco alla versione v1.115.25.</p>
+  <div class="bar"><button class="chip on" data-f="all">Tutti <b>23</b></button><button class="chip" data-f="user">✅ Immagine dell&#x27;utente <b>14</b></button><button class="chip" data-f="prov">🟡 Provvisoria <b>1</b></button><button class="chip" data-f="classic">🟠 Presa dal gioco classico <b>8</b></button></div>
+  <div class="todo"><h3>🖼️ Immagini ancora da assegnare (9)</h3><ul><li>🟠 <b>Ragno gigante</b> <code>boss_1</code> — presa dal gioco classico</li><li>🟠 <b>Pipistrello gigante</b> <code>giantbat</code> — presa dal gioco classico</li><li>🟠 <b>Mimic</b> <code>mimic</code> — presa dal gioco classico</li><li>🟠 <b>Gigante delle caverne</b> <code>boss_9</code> — presa dal gioco classico</li><li>🟠 <b>Chimera</b> <code>chimera</code> — presa dal gioco classico</li><li>🟠 <b>Mastino infernale</b> <code>mastino</code> — presa dal gioco classico</li><li>🟠 <b>Orrore corazzato</b> <code>orrore</code> — presa dal gioco classico</li><li>🟠 <b>Drago rosso minore</b> <code>dragon</code> — presa dal gioco classico</li><li>🟡 <b>Il Primo Fondatore</b> <code>founder</code> — provvisoria</li></ul></div>
+</header>
+<main>
+<h3 class="act" data-act="1">Atto I</h3>
+<article class="beast" data-status="user" data-act="1">
+  <div class="pic user"><img src="img/kobold.webp" alt="Coboldo" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Coboldo <small>Kobold · <code>kobold</code></small></h2>
+    <div class="tags"></div>
+    <p class="desc">A small kobold!</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>2</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>11</b></div>
+      <div class="st"><span>✨ XP</span><b>14</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le cantine sotto la Taverna ×2 · Il pozzo dei fondatori · I magazzini dei mercanti ×2</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>3</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>4</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>5</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="1">
+  <div class="pic user"><img src="img/goblin.webp" alt="Goblin" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Goblin <small>Goblin · <code>goblin</code></small></h2>
+    <div class="tags"></div>
+    <p class="desc">A goblin around these parts?</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>2</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>11</b></div>
+      <div class="st"><span>✨ XP</span><b>14</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le cantine sotto la Taverna · I magazzini dei mercanti ×3</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>3</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>4</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>5</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="1">
+  <div class="pic user"><img src="img/giantrat.webp" alt="Ratto gigante" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Ratto gigante <small>Giant rat · <code>giantrat</code></small></h2>
+    <div class="tags"></div>
+    <p class="desc">A somewhat grown rodent</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>1</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>8</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>9</b></div>
+      <div class="st"><span>✨ XP</span><b>11</b></div><div class="st"><span>💰 Oro</span><b>3</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le cantine sotto la Taverna</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>2</td><td>1–2</td><td>≤5 · ≤9</td><td>4</td></tr><tr><td>Molto difficile</td><td>2</td><td>1–3</td><td>≤5 · ≤9</td><td>6</td></tr><tr><td>Incubo</td><td>3</td><td>2–3</td><td>≤6 · ≤10</td><td>8</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="1">
+  <div class="pic classic"><img src="img/boss_1.webp" alt="Ragno gigante" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Ragno gigante <small>Giant spider · <code>boss_1</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span></div>
+    <p class="desc">A gigantic spider that blocks the passage</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>3</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>11</b></div>
+      <div class="st"><span>✨ XP</span><b>110</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Concentrated Spider Venom, Amulet of Luck!</p>
+    <p class="where">📍 Il pozzo dei fondatori</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>5</td><td>1–2</td><td>≤5 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>6</td><td>1–3</td><td>≤5 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>8</td><td>2–3</td><td>≤6 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="1">
+  <div class="pic classic"><img src="img/giantbat.webp" alt="Pipistrello gigante" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Pipistrello gigante <small>Giant bat · <code>giantbat</code></small></h2>
+    <div class="tags"></div>
+    <p class="desc">Draaaccuuulaaa!</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>2</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>8</b></div>
+      <div class="st"><span>✨ XP</span><b>14</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le fogne sotto il Mercato ×2</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>3</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>4</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>5</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="1">
+  <div class="pic user"><img src="img/giantscorpion.webp" alt="Scorpione gigante" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Scorpione gigante <small>Giant scorpion · <code>giantscorpion</code></small></h2>
+    <div class="tags"></div>
+    <p class="desc">A bit bigger than usual</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>2</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>13</b></div>
+      <div class="st"><span>✨ XP</span><b>14</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le fogne sotto il Mercato</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>3</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>4</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>5</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="1">
+  <div class="pic user"><img src="img/smallscorpion.webp" alt="Scorpioni" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Scorpioni <small>Scorpions · <code>smallscorpion</code></small></h2>
+    <div class="tags"></div>
+    <p class="desc">Some small scorpions</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>1</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>8</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>10</b></div>
+      <div class="st"><span>✨ XP</span><b>11</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le fogne sotto il Mercato ×2</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>2</td><td>1–2</td><td>≤5 · ≤9</td><td>8</td></tr><tr><td>Molto difficile</td><td>2</td><td>1–3</td><td>≤5 · ≤9</td><td>10</td></tr><tr><td>Incubo</td><td>3</td><td>2–3</td><td>≤6 · ≤10</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="1">
+  <div class="pic user"><img src="img/boss_3.webp" alt="Re dei Goblin" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Re dei Goblin <small>Goblin King · <code>boss_3</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span></div>
+    <p class="desc">A particularly grown and evil Goblin!</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>6</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>13</b></div>
+      <div class="st"><span>✨ XP</span><b>140</b></div><div class="st"><span>💰 Oro</span><b>7</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Low · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Elemental Sand, Boots of Teleport!</p>
+    <p class="where">📍 I magazzini dei mercanti</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>9</td><td>1–3</td><td>≤5 · ≤12</td><td>10</td></tr><tr><td>Molto difficile</td><td>12</td><td>1–4</td><td>≤5 · ≤12</td><td>14</td></tr><tr><td>Incubo</td><td>15</td><td>2–4</td><td>≤6 · ≤13</td><td>18</td></tr></table></details>
+    
+  </div>
+</article><h3 class="act" data-act="2">Atto II</h3>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/skeletoncaptain.webp" alt="Capitano scheletro" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Capitano scheletro <small>Skeleton Captain · <code>skeletoncaptain</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag undead">💀 Non morto · potenza 2</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">The founders&#x27; guard captain, still on duty</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>6</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>12</b></div>
+      <div class="st"><span>✨ XP</span><b>140</b></div><div class="st"><span>💰 Oro</span><b>7</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Ring of Strength!</p>
+    <p class="where">📍 Le catacombe</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>9</td><td>1–3</td><td>≤5 · ≤11</td><td>10</td></tr><tr><td>Molto difficile</td><td>12</td><td>1–4</td><td>≤5 · ≤11</td><td>14</td></tr><tr><td>Incubo</td><td>15</td><td>2–4</td><td>≤6 · ≤12</td><td>18</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/ghoul.webp" alt="Ghoul" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Ghoul <small>Ghoul · <code>ghoul</code></small></h2>
+    <div class="tags"><span class="tag undead">💀 Non morto · potenza 1</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">It feeds on the dead, and does not mind the living</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>3</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>10</b></div>
+      <div class="st"><span>✨ XP</span><b>25</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le catacombe · L&#x27;ossario ×2 · La biblioteca sepolta · La cripta dei fondatori</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>5</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>6</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>8</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/skeleton.webp" alt="Scheletro" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Scheletro <small>Skeleton · <code>skeleton</code></small></h2>
+    <div class="tags"><span class="tag undead">💀 Non morto · potenza 0</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">Old bones that still remember how to hold a sword</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>3</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>11</b></div>
+      <div class="st"><span>✨ XP</span><b>25</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le catacombe ×5 · La biblioteca sepolta · La cripta dei fondatori ×3 · Il cuore della spirale</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>5</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>6</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>8</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/spectre.webp" alt="Spettro" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Spettro <small>Spectre · <code>spectre</code></small></h2>
+    <div class="tags"><span class="tag undead">💀 Non morto · potenza 1</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">A cold shape that passes through the shelves</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>3</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>8</b></div>
+      <div class="st"><span>✨ XP</span><b>25</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le catacombe · L&#x27;ossario ×2 · La biblioteca sepolta ×3 · La cripta dei fondatori · Il cuore della spirale</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>5</td><td>1–2</td><td>≤6 · ≤12</td><td>8</td></tr><tr><td>Molto difficile</td><td>6</td><td>1–3</td><td>≤6 · ≤12</td><td>10</td></tr><tr><td>Incubo</td><td>8</td><td>2–3</td><td>≤7 · ≤13</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/zombie.webp" alt="Zombi" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Zombi <small>Zombie · <code>zombie</code></small></h2>
+    <div class="tags"><span class="tag undead">💀 Non morto · potenza 0</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">Slow, tireless, and it does not feel the blows</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>4</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>9</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>14</b></div>
+      <div class="st"><span>✨ XP</span><b>28</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le catacombe ×2 · L&#x27;ossario ×4 · La cripta dei fondatori</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>6</td><td>1–2</td><td>≤5 · ≤10</td><td>8</td></tr><tr><td>Molto difficile</td><td>8</td><td>1–3</td><td>≤5 · ≤10</td><td>10</td></tr><tr><td>Incubo</td><td>10</td><td>2–3</td><td>≤6 · ≤11</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/ghoulking.webp" alt="Re dei ghoul" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Re dei ghoul <small>Ghoul King · <code>ghoulking</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag undead">💀 Non morto · potenza 2</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">The fattest of the ghouls, on a throne of bones</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>7</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>4</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>12</b></div>
+      <div class="st"><span>✨ XP</span><b>150</b></div><div class="st"><span>💰 Oro</span><b>7</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Ring of Regeneration!</p>
+    <p class="where">📍 L&#x27;ossario</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>11</td><td>1–3</td><td>≤5 · ≤11</td><td>10</td></tr><tr><td>Molto difficile</td><td>14</td><td>1–4</td><td>≤5 · ≤11</td><td>14</td></tr><tr><td>Incubo</td><td>18</td><td>2–4</td><td>≤6 · ≤12</td><td>18</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="2">
+  <div class="pic classic"><img src="img/mimic.webp" alt="Mimic" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Mimic <small>Mimic · <code>mimic</code></small></h2>
+    <div class="tags"><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">A heavy tome with teeth</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>3</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>11</b></div>
+      <div class="st"><span>✨ XP</span><b>25</b></div><div class="st"><span>💰 Oro</span><b>5</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 La biblioteca sepolta</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>5</td><td>1–2</td><td>≤6 · ≤11</td><td>8</td></tr><tr><td>Molto difficile</td><td>6</td><td>1–3</td><td>≤6 · ≤11</td><td>10</td></tr><tr><td>Incubo</td><td>8</td><td>2–3</td><td>≤7 · ≤12</td><td>12</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="2">
+  <div class="pic user"><img src="img/cryptkeeper.webp" alt="Custode della cripta" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Custode della cripta <small>Crypt Keeper · <code>cryptkeeper</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag undead">💀 Non morto · potenza 2</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">The undead guardian of the founders&#x27; tombs</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>9</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>13</b></div>
+      <div class="st"><span>✨ XP</span><b>170</b></div><div class="st"><span>💰 Oro</span><b>10</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>Medium · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Bracelet of Sigth!</p>
+    <p class="where">📍 La cripta dei fondatori</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>14</td><td>1–3</td><td>≤6 · ≤11</td><td>15</td></tr><tr><td>Molto difficile</td><td>18</td><td>1–4</td><td>≤6 · ≤11</td><td>20</td></tr><tr><td>Incubo</td><td>23</td><td>2–4</td><td>≤7 · ≤12</td><td>25</td></tr></table></details>
+    
+  </div>
+</article><h3 class="act" data-act="3">Atto III</h3>
+<article class="beast" data-status="classic" data-act="3">
+  <div class="pic classic"><img src="img/boss_9.webp" alt="Gigante delle caverne" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Gigante delle caverne <small>Cavern Giant · <code>boss_9</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">A giant who came down to sleep where it is warm</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>10</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>14</b></div>
+      <div class="st"><span>✨ XP</span><b>180</b></div><div class="st"><span>💰 Oro</span><b>10</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Gauntlets of Power!</p>
+    <p class="where">📍 Le caverne ardenti</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>15</td><td>1–3</td><td>≤6 · ≤12</td><td>15</td></tr><tr><td>Molto difficile</td><td>20</td><td>1–4</td><td>≤6 · ≤12</td><td>20</td></tr><tr><td>Incubo</td><td>25</td><td>2–4</td><td>≤7 · ≤13</td><td>25</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="3">
+  <div class="pic classic"><img src="img/chimera.webp" alt="Chimera" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Chimera <small>Chimera · <code>chimera</code></small></h2>
+    <div class="tags"><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">Lion, goat and snake, all three angry</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>4</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>11</b></div>
+      <div class="st"><span>✨ XP</span><b>40</b></div><div class="st"><span>💰 Oro</span><b>6</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le caverne ardenti · Il lago di fuoco · Il cuore della spirale</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>6</td><td>1–3</td><td>≤6 · ≤12</td><td>9</td></tr><tr><td>Molto difficile</td><td>8</td><td>1–4</td><td>≤6 · ≤12</td><td>12</td></tr><tr><td>Incubo</td><td>10</td><td>2–4</td><td>≤7 · ≤13</td><td>15</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="3">
+  <div class="pic classic"><img src="img/mastino.webp" alt="Mastino infernale" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Mastino infernale <small>Infernal Hound · <code>mastino</code></small></h2>
+    <div class="tags"><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">A hound of the deep caverns, smoking and hungry</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>3</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>10</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>8</b></div>
+      <div class="st"><span>✨ XP</span><b>37</b></div><div class="st"><span>💰 Oro</span><b>6</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le caverne ardenti ×5 · Il lago di fuoco ×3 · Il cuore della spirale ×4</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>5</td><td>1–3</td><td>≤6 · ≤11</td><td>9</td></tr><tr><td>Molto difficile</td><td>6</td><td>1–4</td><td>≤6 · ≤11</td><td>12</td></tr><tr><td>Incubo</td><td>8</td><td>2–4</td><td>≤7 · ≤12</td><td>15</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="3">
+  <div class="pic classic"><img src="img/orrore.webp" alt="Orrore corazzato" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Orrore corazzato <small>Armored Horror · <code>orrore</code></small></h2>
+    <div class="tags"><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">Something wearing an armour that is not its own</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>5</b></div><div class="st"><span>⚔️ Danno</span><b>1–2</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>6</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>13</b></div>
+      <div class="st"><span>✨ XP</span><b>43</b></div><div class="st"><span>💰 Oro</span><b>6</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    
+    <p class="where">📍 Le caverne ardenti · Il cuore della spirale</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>8</td><td>1–2</td><td>≤7 · ≤12</td><td>9</td></tr><tr><td>Molto difficile</td><td>10</td><td>1–3</td><td>≤7 · ≤12</td><td>12</td></tr><tr><td>Incubo</td><td>13</td><td>2–3</td><td>≤8 · ≤13</td><td>15</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="classic" data-act="3">
+  <div class="pic classic"><img src="img/dragon.webp" alt="Drago rosso minore" loading="lazy"><span class="badge" title="Usa l&#x27;immagine del combattimento del tabellone (non frontale): serve una tua immagine per la Spirale.">🟠 Presa dal gioco classico</span></div>
+  <div class="body">
+    <h2>Drago rosso minore <small>Lesser Red Dragon · <code>dragon</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">The founders&#x27; watchdog, hungry for three hundred years</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>13</b></div><div class="st"><span>⚔️ Danno</span><b>2–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>12</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>12</b></div>
+      <div class="st"><span>✨ XP</span><b>210</b></div><div class="st"><span>💰 Oro</span><b>10</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Necklace of the Undead!</p>
+    <p class="where">📍 Il lago di fuoco</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>20</td><td>2–3</td><td>≤6 · ≤13</td><td>15</td></tr><tr><td>Molto difficile</td><td>26</td><td>2–4</td><td>≤6 · ≤13</td><td>20</td></tr><tr><td>Incubo</td><td>33</td><td>3–4</td><td>≤7 · ≤14</td><td>25</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="user" data-act="3">
+  <div class="pic user"><img src="img/boss_10.webp" alt="Mago delle fiamme" loading="lazy"><span class="badge" title="Frontale, scontornata: a posto.">✅ Immagine dell&#x27;utente</span></div>
+  <div class="body">
+    <h2>Mago delle fiamme <small>Flame Wizard · <code>boss_10</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">He keeps the ember gate burning with his hands</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>8</b></div><div class="st"><span>⚔️ Danno</span><b>1–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>12</b></div>
+      <div class="st"><span>✨ XP</span><b>160</b></div><div class="st"><span>💰 Oro</span><b>10</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Dress of Blur!, Hat of Magic!</p>
+    <p class="where">📍 Il lago di fuoco</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>12</td><td>1–3</td><td>≤6 · ≤12</td><td>15</td></tr><tr><td>Molto difficile</td><td>16</td><td>1–4</td><td>≤6 · ≤12</td><td>20</td></tr><tr><td>Incubo</td><td>20</td><td>2–4</td><td>≤7 · ≤13</td><td>25</td></tr></table></details>
+    
+  </div>
+</article>
+<article class="beast" data-status="prov" data-act="3">
+  <div class="pic prov"><img src="img/founder.webp" alt="Il Primo Fondatore" loading="lazy"><span class="badge" title="Disegnata a codice in attesa della tua: da sostituire.">🟡 Provvisoria</span></div>
+  <div class="body">
+    <h2>Il Primo Fondatore <small>The First Founder · <code>founder</code></small></h2>
+    <div class="tags"><span class="tag boss">👑 Boss</span><span class="tag undead">💀 Non morto · potenza 3</span><span class="tag own">Solo Spirale</span></div>
+    <p class="desc">He built the city to feed on it, and he never died</p>
+    <div class="stats">
+      <div class="st"><span>❤️ PV</span><b>13</b></div><div class="st"><span>⚔️ Danno</span><b>2–3</b></div>
+      <div class="st" title="Il tuo attacco: con il D20 (più i bonus) fino a qui manchi. Quando colpisce lui: fino a qui ti fa un danno a caso fra minimo e massimo"><span>🎲 Fallimento ≤</span><b>5</b></div>
+      <div class="st" title="Quando colpisce lui: fino a qui (sopra il fallimento) ti fa il danno minimo; sopra, niente"><span>🎲 Parziale ≤</span><b>11</b></div>
+      <div class="st" title="Agisce ogni tante unità di tempo: più basso = più veloce"><span>⏱️ Iniziativa</span><b>12</b></div>
+      <div class="st"><span>✨ XP</span><b>210</b></div><div class="st"><span>💰 Oro</span><b>10</b></div>
+      <div class="st" title="Livello dei tesori che può lasciare e probabilità"><span>🎁 Tesoro</span><b>High · 100%</b></div>
+    </div>
+    <p class="drops">🎁 Tesori del boss: Necklace of the Undead!</p>
+    <p class="where">📍 Il cuore della spirale</p>
+    <details><summary>Ai livelli di difficoltà</summary>
+      <table><tr><th>Difficoltà</th><th>PV</th><th>Danno</th><th>Soglie</th><th>Oro</th></tr><tr><td>Difficile</td><td>20</td><td>2–3</td><td>≤6 · ≤12</td><td>15</td></tr><tr><td>Molto difficile</td><td>26</td><td>2–4</td><td>≤6 · ≤12</td><td>20</td></tr><tr><td>Incubo</td><td>33</td><td>3–4</td><td>≤7 · ≤13</td><td>25</td></tr></table></details>
+    
+  </div>
+</article>
+</main>
+<script>
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+  const f = b.dataset.f;
+  document.querySelectorAll('.beast').forEach(e => e.hidden = f !== 'all' && e.dataset.status !== f);
+  document.querySelectorAll('.act').forEach(h => { let n = h.nextElementSibling, any = false; while (n && !n.classList.contains('act')) { if (!n.hidden) any = true; n = n.nextElementSibling; } h.hidden = !any; });
+});
+</script>
+</body></html>
