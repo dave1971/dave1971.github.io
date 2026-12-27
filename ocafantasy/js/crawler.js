@@ -67,7 +67,8 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         plate0: makeTexture(paintPlateUp), plate1: makeTexture(paintPlateDown), tele: makeTexture(paintTeleporter),
         trap: makeTexture(paintTrap), trapDarts: makeTexture(paintTrap), trapDartsSpent: makeTexture(paintTrapSprung), trapGas: makeTexture(paintTrap), trapGasSpent: makeTexture(paintTrapSprung), trapSpikes: makeTexture(paintTrap), trapSpikesSpent: makeTexture(paintTrapSprung), trapHalf: makeTexture(paintTrapHalf), pit: makeTexture(paintPit),
         sprung: makeTexture(paintTrapSprung), pitOpen: makeTexture(paintPitOpen), trapLine: makeTexture(paintTrapLine),
-        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap), wallDartsSpent: makeTexture(paintWallTrap), wallBlades: makeTexture(paintWallTrap), wallBladesSpent: makeTexture(paintWallTrap), wallGas: makeTexture(paintWallTrap), wallGasSpent: makeTexture(paintWallTrap),
+        wallTrap: makeTexture(paintWallTrap), wallDarts: makeTexture(paintWallTrap), wallDartsSpent: makeTexture(paintWallTrap), wallBlades: makeTexture(paintWallTrap), wallBladesSpent: makeTexture(paintWallTrap), wallGas: makeTexture(paintWallTrap), wallGasSpent: makeTexture(paintWallTrap), wallTrapSpent: makeTexture(paintWallTrap),
+        trapFire: makeTexture(paintTrap), trapFireSpent: makeTexture(paintTrapSprung),
         // gli arredi (1.78.0)
         barrel: makeTexture(paintBarrel), barrelTop: makeTexture(paintBarrelTop), crate: makeTexture(paintCrate),
         pillar: makeTexture(paintPillar), rubble: makeTexture(paintRubble), wood: makeTexture(paintWood),
@@ -134,6 +135,14 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
         overlayOnWall(th, dress, 'wallBlades', BLADES_OVR, true, BLADES_OVR_SCALE);
         overlayOnWall(th, dress, 'wallBladesSpent', BLADES_OVR, false, BLADES_OVR_SCALE);
     }
+    // (1.115.27) i getti di fuoco (HR_Trap_Lava_Floor_Both): una sola immagine per pavimento e parete, armati e scattati
+    overlayOnWall(th, dress, 'trapFire', FIRE_OVR, true, 1, true);
+    overlayOnWall(th, dress, 'trapFireSpent', FIRE_OVR, false, 1, true);
+    overlayOnWall(th, dress, 'wallTrap', FIRE_OVR, true, FIRE_OVR_WALL);
+    overlayOnWall(th, dress, 'wallTrapSpent', FIRE_OVR, false, FIRE_OVR_WALL);
+    // (1.115.27) la piastra dei dardi a pavimento (HR_Trap_Dart_Floor): armata con le punte, scattata senza; dove il tema non ha la sua
+    if (!th.dartPlateImg) overlayOnWall(th, dress, 'trapDarts', DARTFLOOR_OVR.armed, true, 1, true);
+    if (!th.dartPlateSpentImg) overlayOnWall(th, dress, 'trapDartsSpent', DARTFLOOR_OVR.spent, false, 1, true);
     const gasOvr = th.gasOvr === undefined ? GAS_OVR : th.gasOvr;
     if (gasOvr) {
         overlayOnWall(th, dress, 'wallGas', gasOvr, true, GAS_OVR_WALL);
@@ -338,12 +347,12 @@ function setLevel(rows) {
     propSprites = [];
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNhwvVsSqX<>'.includes(c);   // (1.115.18) le scale sono un vano nel muro
+    const solid = c => '#KkNhwWvVsSqX<>'.includes(c);   // (1.115.18) le scale sono un vano nel muro
     const deco = (x, y) => decorNow && y >= 0 && y < decorNow.length && x >= 0 && x < decorNow[y].length ? decorNow[y].charCodeAt(x) - 48 : 0;
     const out = (x, y) => (deco(x, y) & 1) === 1;
     const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
     const nearInside = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inside(x + dx, y + dy)) return true; return false; };
-    const MOUTHS = 'wvVsSqX';
+    const MOUTHS = 'wWvVsSqX';
     // la faccia (dx,dy) della bocca in (x,y) guarda il passaggio della trappola se, andando in quella direzione, si arriva
     // all'altra bocca prima di un muro
     const mouthFaces = (x, y, dx, dy) => {
@@ -354,8 +363,8 @@ function setLevel(rows) {
         }
         return false;
     };
-    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent', q: 'wallGas', X: 'wallGasSpent', '>': 'stairsDownWall', '<': 'stairsUpWall' };
-    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine' };
+    const wallTex = { '#': 'wall', K: 'lever0', k: 'lever1', N: 'niche', h: 'cracked', w: 'wallTrap', v: 'wallDarts', V: 'wallDartsSpent', s: 'wallBlades', S: 'wallBladesSpent', q: 'wallGas', X: 'wallGasSpent', W: 'wallTrapSpent', '>': 'stairsDownWall', '<': 'stairsUpWall' };
+    const floorTex = { '>': 'stairs', '<': 'stairsUp', P: 'plate0', p: 'plate1', T: 'tele', '^': 'trap', j: 'trapDarts', ',': 'trapHalf', _: 'pit', x: 'sprung', J: 'trapDartsSpent', m: 'trapGas', M: 'trapGasSpent', z: 'trapSpikes', Z: 'trapSpikesSpent', O: 'pitOpen', ';': 'trapLine', F: 'trapFire', E: 'trapFireSpent' };
     const groups = {};
     const g = k => groups[k] || (groups[k] = []);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -415,7 +424,7 @@ function setLevel(rows) {
         const furn = k.startsWith('furn:') ? FURN[k.slice(5)] : null;
         const daylight = { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 }[k];     // (1.114.0) all'aperto: luce del giorno, senza tremolio
         return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
-                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' || k === 'wallGas' ? 0.3 : k === 'wall' ? themeGlow : 0) };
+                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' || k === 'wallGas' || k === 'trapFire' || k === 'wallTrap' ? 0.3 : k === 'wall' ? themeGlow : 0) };
     });
 }
 
@@ -424,7 +433,7 @@ function setLevel(rows) {
 function setItems(list) {
     items = [];
     const H = rowsNow.length, W = H ? rowsNow[0].length : 0;
-    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwvVsSqX<>'.includes(rowsNow[y][x]);
+    const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !'#KkNhwWvVsSqX<>'.includes(rowsNow[y][x]);
     for (const it of list) {
         const tex = glyph(it.glyph);
         if (it.niche) {
@@ -1146,6 +1155,8 @@ function paintCeiling(g, rnd) {
 
 // ---- i cinque ambienti delle proprieta' (1.86.0): texture basiche, da sostituire con immagini migliori ----
 const GAS_OVR = 'assets/CrawlerImages/gas_ovr.webp', GAS_OVR_WALL = 0.85;   // (1.115.14)
+const FIRE_OVR = 'assets/CrawlerImages/fire_ovr.webp', FIRE_OVR_WALL = 0.85;   // (1.115.27)
+const DARTFLOOR_OVR = { armed: 'assets/CrawlerImages/dartfloor_ovr.webp', spent: 'assets/CrawlerImages/dartfloor_ovr_unarmed.webp' };
 const BLADES_OVR = 'assets/CrawlerImages/blades_ovr.webp', BLADES_OVR_SCALE = 0.9;   // (1.115.19)
 const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
 const STAIRS_OVR = { down: 'assets/CrawlerImages/stairs_down_ovr.webp', up: 'assets/CrawlerImages/stairs_up_ovr.webp' };
