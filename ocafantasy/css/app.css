@@ -1153,6 +1153,10 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-item img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; }
 .gg-estate-item span { flex: 1; font-size: 13px; }
 .gg-estate-item .gg-btn { font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+/* (1.124.12) i pulsanti di una riga uno sotto l'altro, i nomi lunghi tagliati con i puntini */
+.gg-estate-item span { min-width: 0; overflow-wrap: anywhere; }
+.gg-estate-acts { display: flex; flex-direction: column; gap: 3px; align-items: stretch; flex-shrink: 0; max-width: 46%; }
+.gg-estate-acts .gg-btn { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .gg-estate-box select { font: inherit; font-size: 13px; }
 /* Il dungeon personale, Fase D (1.88.0): mostri e trappole nella pianta */
 .gg-estate-map button.gg-estate-cell.open.mon { background: #7a3a3a; }
