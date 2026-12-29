@@ -1639,6 +1639,16 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-city-lot.sel { stroke: #ffffff; stroke-width: 0.22; }
 .gg-city-lot.match { stroke: #ff5a5a; stroke-width: 0.24; }
 .gg-city-lot.dim { opacity: 0.35; }
+.gg-city-lot.news { stroke: #7fe0ff; stroke-width: 0.22; animation: gg-city-news 1.4s ease-in-out infinite alternate; }
+@keyframes gg-city-news { from { stroke-opacity: 1; } to { stroke-opacity: 0.25; } }
+.gg-city-news { background: var(--panel-2); border-left: 4px solid #7fe0ff; border-radius: 8px; padding: 6px 10px; margin: 0 0 8px; }
+.gg-city-news h3 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+.gg-city-news ul { margin: 0; padding-left: 0; list-style: none; max-height: 120px; overflow-y: auto; }
+.gg-city-news li { margin: 2px 0; }
+.gg-city-news li button { background: none; border: none; color: inherit; cursor: pointer; padding: 0; text-align: left; font: inherit; }
+.gg-city-news li button:hover { text-decoration: underline; }
+.gg-city-news .ours { color: #f3c74f; }
+.gg-badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #d9534f; color: #fff; font-size: 11px; line-height: 18px; text-align: center; margin-left: 4px; }
 .gg-city-glyph { font-size: 0.55px; text-anchor: middle; pointer-events: none; }
 .gg-city-card { background: var(--panel-2); border-radius: 10px; padding: 10px; overflow-y: auto; }
 .gg-city-card h3 { margin: 0 0 4px; }
