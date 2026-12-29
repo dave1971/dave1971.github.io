@@ -1292,7 +1292,11 @@ const THEMES = {
              trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
     // (1.124.5) la biblioteca sepolta: gli scaffali dell'utente (HRBiblioteca) e la libreria che si apre sul passaggio segreto (HRBibliotecaCracked)
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams,
-               wallImg: 'assets/CrawlerImages/wall_library.webp', crackedImg: 'assets/CrawlerImages/wall_library_cracked.webp' },
+               wallImg: 'assets/CrawlerImages/wall_library.webp', crackedImg: 'assets/CrawlerImages/wall_library_cracked.webp',
+               nicheImg: 'assets/CrawlerImages/wall_library_niche.webp',            // (1.124.6) la nicchia fra gli scaffali (HRBibliotecaNicchia)
+               // (1.124.6) i dardi a parete: le bocche trasparenti sopra gli scaffali, con le punte 3D (come nelle cantine)
+               dartsOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp', dartsSpentOvr: 'assets/CrawlerImages/wall_darts_ovr_unarmed.webp',
+               dartsOvrScale: 0.6, dartTips: true },
     // (1.115.14) i livelli infuocati (lago, cuore): la pietra con le crepe di lava dell'utente (HRVulcanoWall, HRVulcanoFloor)
     // (1.124.0) la citta' degli eroi: le vie di sanpietrini (HRStradaSanPietrino) e la piazza lastricata (HRPiazzaFloor)
     herocity: { ground: paintFloorCobbles, groundImg: 'assets/CrawlerImages/floor_street.webp', outWall: paintCityWall, city: true },
