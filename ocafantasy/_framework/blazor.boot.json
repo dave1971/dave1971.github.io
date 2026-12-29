@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "GooseGame.Web",
   "resources": {
-    "hash": "sha256-K+At1hyyM169phZ6BB+WXqobPfonfOiHaZQf0Jk+cYg=",
+    "hash": "sha256-P043I+akBQR1Y52P1DoWJl1/Tx2Z4oPYlsxLAMWiMPA=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-6mDkQm8wcqsePLieS1uDjmZJGTlxyzuaoKrjt7Rlztk="
     },
@@ -18,8 +18,8 @@
     },
     "coreAssembly": {},
     "assembly": {
-      "GooseGame.Core.wasm": "sha256-BsOvAyM1MNCpLbKi5g0JbvTi0yFhkW3sSW+2StCVrHA=",
-      "GooseGame.Web.wasm": "sha256-B7rylnn/9E3xEF32ahj2d1E84o4RLDTFdpTk4gT+vdc=",
+      "GooseGame.Core.wasm": "sha256-zjHWWhEPL/KSM+jFR3qyDOMkfNaCshusjPuXsQ9K030=",
+      "GooseGame.Web.wasm": "sha256-webwBowPoLFv0ydUok/nj6ZBmF/g6C4dd5T0Gh0uYhQ=",
       "Microsoft.AspNetCore.Components.Web.wasm": "sha256-E6oo8I1hSsyCzTiD52DldMEWVOa31SffuCuTFNGJGQM=",
       "Microsoft.AspNetCore.Components.WebAssembly.wasm": "sha256-i54tNpOA2PVpmqno+ciysRk6Nt8Dh92ZUNB0TDh2FRI=",
       "Microsoft.AspNetCore.Components.wasm": "sha256-dmPIrCWaZRU4jZlsMhAy8uyvUgmL7+4i1z/5FjoilYE=",
