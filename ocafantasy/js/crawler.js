@@ -2184,7 +2184,10 @@ function buildCity(g) {
     if (cityNow.fountain) {
         const f = cityNow.fountain;                      // il lastricato sotto la fontana (per il motore sono muri)
         quad(g('ground'), [f.x - 1, 0, f.y + 2], [f.x + 2, 0, f.y + 2], [f.x + 2, 0, f.y - 1], [f.x - 1, 0, f.y - 1], NO_NORMAL, 3, 3);
-        cityFountain(g, f.x + 0.5, f.y + 0.5);
+        // (1.124.4) la fontana dell'utente (HRPiazzaFontana): un'immagine rivolta verso chi guarda, larga quanto la vasca
+        const fs = { x: f.x, y: f.y, tex: null, w: 3.1, h: 2.4, lift: 0, dx: 0, dz: 0, flash: 0, glow: 0.72 };
+        loadSprite(fs, 'assets/CrawlerImages/plaza_fountain.webp');
+        propSprites.push(fs);
     }
     for (const gt of cityNow.gates || []) cityGate(g, gt);
 }
