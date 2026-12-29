@@ -1587,3 +1587,29 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
   .gg-crawl-hud .gg-crawl-bag { grid-column: 1; justify-self: start; justify-content: flex-start; }
   .gg-crawl-hud .gg-crawl-ground { grid-column: 3; justify-self: end; margin-left: 0; }
 }
+
+/* (1.119.1) TELEFONO: le sei frecce non stanno piu' sulla vista (coprivano il Libro e l'Ankh): tornano nel pannello,
+   subito sotto i quattro eroi, insieme a Usa / Aspetta / Riposa. Poi la mappa e il resto. */
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+  .gg-crawl-pad-ov { display: none; }
+  .gg-crawl-side > * { order: 3; }
+  .gg-crawl-side > h2, .gg-crawl-side > .gg-crawl-together, .gg-crawl-side > .gg-crawl-prisoner,
+  .gg-crawl-side > .gg-crawl-party, .gg-crawl-side > .gg-crawl-gear { order: 1; }
+  .gg-crawl-side > .gg-crawl-pad, .gg-crawl-side > [data-tut="crawl-use"] { order: 2; }
+  .gg-crawl-side > .gg-crawl-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .gg-crawl-side > .gg-crawl-pad .gg-btn { padding: 4px 0; font-size: 17px; min-height: 32px; touch-action: manipulation; }
+  .gg-crawl-side > [data-tut="crawl-use"] .gg-btn { padding: 4px 6px; font-size: 13px; }
+}
+/* (1.119.1) TELEFONO: il Libro e l'Ankh aperti stanno sopra la riga in basso della vista (cosa c'e' davanti, sacca, diario)
+   e, se sono lunghi, scorrono dentro la vista invece di uscirne */
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+  .gg-crawl-die:has(.gg-ankh-menu) { z-index: 7; }
+  .gg-crawl-die .gg-ankh-menu { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
+}
+/* (1.119.1) TELEFONO: la finestra di fine capitolo / sconfitta e' piu' compatta e, se non basta, scorre dentro la vista */
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+  .gg-crawl-defeat { overflow-y: auto; gap: 6px; padding: 8px 10px; }
+  .gg-crawl-defeat h2 { font-size: 18px; }
+  .gg-crawl-defeat p { font-size: 13px; }
+  .gg-crawl-defeat > .gg-btn { padding: 5px 12px; font-size: 14px; }
+}
