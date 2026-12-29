@@ -1290,7 +1290,9 @@ const THEMES = {
              spikesImg: 'assets/CrawlerImages/floor_sewer_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
              gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp',
              trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
-    library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
+    // (1.124.5) la biblioteca sepolta: gli scaffali dell'utente (HRBiblioteca) e la libreria che si apre sul passaggio segreto (HRBibliotecaCracked)
+    library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams,
+               wallImg: 'assets/CrawlerImages/wall_library.webp', crackedImg: 'assets/CrawlerImages/wall_library_cracked.webp' },
     // (1.115.14) i livelli infuocati (lago, cuore): la pietra con le crepe di lava dell'utente (HRVulcanoWall, HRVulcanoFloor)
     // (1.124.0) la citta' degli eroi: le vie di sanpietrini (HRStradaSanPietrino) e la piazza lastricata (HRPiazzaFloor)
     herocity: { ground: paintFloorCobbles, groundImg: 'assets/CrawlerImages/floor_street.webp', outWall: paintCityWall, city: true },
