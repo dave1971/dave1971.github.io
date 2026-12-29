@@ -1193,6 +1193,7 @@ const THEMES = {
              // (1.115.28) la piastra dei dardi: le grate comuni (DARTFLOOR_OVR) sopra il pavimento della cripta
              dartsSpentImg: 'assets/CrawlerImages/wall_crypt_darts_unarmed.webp',
              spikesImg: 'assets/CrawlerImages/floor_crypt_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_crypt_darts_unarmed.webp',   // (1.112.4) le punte: la piastra dei dardi
+             crackedImg: 'assets/CrawlerImages/wall_crypt_cracked.webp',   // (1.123.1) il muro incrinato da sfondare (HRCatacombaCracked): catacombe, cripta, ossario
              nicheImg: 'assets/CrawlerImages/wall_crypt_niche.webp' },                                            // (1.111.12) la nicchia; la leva: quella comune (1.114.13)
     // (1.114.1) le cantine sotto la Taverna (capitolo 1): il pavimento di lastre dell'utente (HRCantinaFloor); muri e soffitto di sempre
     // (1.115.9) i mattoni (HRCantinaWall), il pavimento nuovo (HRCantinaFloor) e il muro incrinato da sfondare (HRCantinaCracked)
