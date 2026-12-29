@@ -1613,3 +1613,40 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
   .gg-crawl-defeat p { font-size: 13px; }
   .gg-crawl-defeat > .gg-btn { padding: 5px 12px; font-size: 14px; }
 }
+
+/* (1.121.0) LA CITTA' DEGLI EROI: la mappa dall'alto */
+.gg-city { width: min(1100px, calc(100vw - 32px)); max-width: calc(100vw - 32px); box-sizing: border-box; max-height: 94vh; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.gg-city-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gg-city-bar .gg-input { flex: 1 1 200px; min-width: 0; }
+.gg-city-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 10px; min-height: 0; flex: 1 1 auto; }
+.gg-city-map { position: relative; background: #1d1a17; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 0; }
+.gg-city-map svg { display: block; width: 100%; height: min(72vh, 720px); cursor: grab; user-select: none; }
+.gg-city-map svg:active { cursor: grabbing; }
+.gg-city-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.gg-city-zoom .gg-btn { width: 34px; height: 34px; padding: 0; font-size: 18px; }
+.gg-city-street { fill: none; stroke: #8f846f; stroke-linejoin: round; }
+.gg-city-plaza { fill: #b9aa86; stroke: #8f846f; stroke-width: 0.2; }
+.gg-city-fountain { fill: #8f846f; }
+.gg-city-water { fill: #5aa0d0; }
+.gg-city-label { font: 700 0.9px sans-serif; fill: #3b3329; text-anchor: middle; }
+.gg-city-dlabel { font: 700 1.05px sans-serif; fill: #f2ead6; text-anchor: middle; paint-order: stroke; stroke: #1d1a17; stroke-width: 0.25px; pointer-events: none; }
+.gg-city-dlabel.closed { fill: #9c917f; }
+.gg-city-lot { stroke: #5b5244; stroke-width: 0.05; cursor: pointer; }
+.gg-city-lot.free { fill: #e8dcc0; }
+.gg-city-lot.free:hover, .gg-city-lot.taken:hover { stroke: #fff; stroke-width: 0.12; }
+.gg-city-lot.pickable { fill: #fff7df; stroke: #e7b84a; stroke-width: 0.1; }
+.gg-city-lot.mine { stroke: #f2c14e; stroke-width: 0.2; }
+.gg-city-lot.sel { stroke: #ffffff; stroke-width: 0.22; }
+.gg-city-lot.match { stroke: #ff5a5a; stroke-width: 0.24; }
+.gg-city-lot.dim { opacity: 0.35; }
+.gg-city-glyph { font-size: 0.55px; text-anchor: middle; pointer-events: none; }
+.gg-city-card { background: var(--panel-2); border-radius: 10px; padding: 10px; overflow-y: auto; }
+.gg-city-card h3 { margin: 0 0 4px; }
+.gg-city-card p { margin: 4px 0; }
+.gg-city-key { display: inline-block; margin: 2px 6px 2px 0; padding: 1px 6px; border-left: 4px solid var(--c); font-size: 12px; }
+@media (max-width: 760px) {
+  .gg-city-body { grid-template-columns: minmax(0, 1fr); }
+  .gg-city-map svg { height: 52vh; }
+  .gg-city-card { max-height: 30vh; }
+}
+.gg-overlay-city { z-index: 60; }   /* (1.121.0) la citta' sopra la finestra della proprieta' da cui si sceglie il lotto */
