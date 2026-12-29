@@ -128,9 +128,10 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.115.18) la botola (HR_Trap_Floor): coperta di rami quando e' scoperta (con l'alone), aperta quando e' scattata
     overlayOnWall(th, dress, 'pit', PIT_OVR.armed, true, PIT_OVR_SCALE, true);
     overlayOnWall(th, dress, 'pitOpen', PIT_OVR.open, false, PIT_OVR_SCALE, true);
-    // (1.115.18) le scale (HR_Stairs): un vano nella parete del tema; ci si entra camminando e si cambia livello
-    overlayOnWall(th, dress, 'stairsDownWall', STAIRS_OVR.down, false, 1);
-    overlayOnWall(th, dress, 'stairsUpWall', STAIRS_OVR.up, false, 1);
+    // (1.115.18) le scale: ci si entra camminando e si cambia livello
+    // (1.123.3) le immagini dell'utente (HRScalaDown, HRScalaUp) coprono tutto il blocco di parete, in ogni tema
+    loadWallImage(STAIRS_IMG.down, null, 'stairsDownWall');
+    loadWallImage(STAIRS_IMG.up, null, 'stairsUpWall');
     // (1.115.19) le lame dal muro (HR_Trap_WallBlades_Both) in trasparenza sulla parete del tema, uguali armate e scattate
     // (armata e scoperta: l'alone); un tema puo' ancora avere un'immagine sua intera (bladesImg)
     if (!th.bladesImg) {
@@ -1176,7 +1177,7 @@ const FIRE_OVR = 'assets/CrawlerImages/fire_ovr.webp', FIRE_OVR_WALL = 0.85;   /
 const DARTFLOOR_OVR = { armed: 'assets/CrawlerImages/dartfloor_ovr.webp', spent: 'assets/CrawlerImages/dartfloor_ovr_unarmed.webp' };
 const BLADES_OVR = 'assets/CrawlerImages/blades_ovr.webp', BLADES_OVR_SCALE = 0.9;   // (1.115.19)
 const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
-const STAIRS_OVR = { down: 'assets/CrawlerImages/stairs_down_ovr.webp', up: 'assets/CrawlerImages/stairs_up_ovr.webp' };
+const STAIRS_IMG = { down: 'assets/CrawlerImages/stairs_down.webp', up: 'assets/CrawlerImages/stairs_up.webp' };
 const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/CrawlerImages/plate_ovr_down.webp' }, PLATE_OVR_SCALE = 0.8;   // (1.115.16)
 const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
