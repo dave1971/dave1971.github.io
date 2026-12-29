@@ -1208,6 +1208,7 @@ const THEMES = {
     // le grate: dardi e punte dal pavimento, gas, e - finche' non arrivano immagini proprie - le lame dal muro, il fuoco e l'allarme
     sewer: { wallImg: 'assets/CrawlerImages/floor_sewer.webp', floorImg: 'assets/CrawlerImages/floor_sewer.webp', ceilImg: 'assets/CrawlerImages/floor_sewer.webp',
              nicheImg: 'assets/CrawlerImages/wall_sewer_niche.webp',
+             crackedImg: 'assets/CrawlerImages/wall_sewer_cracked.webp',   // (1.119.2) il muro incrinato da sfondare (HRSewersCracked)
              // (1.115.28) la piastra dei dardi: le grate comuni (DARTFLOOR_OVR) sopra i mattoni
              spikesImg: 'assets/CrawlerImages/floor_sewer_darts.webp', spikesSpentImg: 'assets/CrawlerImages/floor_sewer_darts_unarmed.webp',
              gasImg: 'assets/CrawlerImages/floor_sewer_gas.webp',
