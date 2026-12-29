@@ -135,6 +135,11 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.115.18) le scale: ci si entra camminando e si cambia livello
     // (1.123.3) le immagini dell'utente (HRScalaDown, HRScalaUp) coprono tutto il blocco di parete, in ogni tema
     loadWallImage(STAIRS_IMG.down, null, 'stairsDownWall');
+    // (1.124.7) la porta di legno (HRDoor) e la grata a cancello (HRGrataCancello) dell'utente; la porta chiusa a chiave e' la stessa
+    // porta con un lucchetto dorato sopra la serratura
+    loadWallImage(DOOR_IMG, null, 'door');
+    loadWallImage(GATE_IMG, null, 'gate');
+    lockedDoorTexture();
     loadWallImage(STAIRS_IMG.up, null, 'stairsUpWall');
     // (1.115.19) le lame dal muro (HR_Trap_WallBlades_Both) in trasparenza sulla parete del tema, uguali armate e scattate
     // (armata e scoperta: l'alone); un tema puo' ancora avere un'immagine sua intera (bladesImg)
@@ -1252,6 +1257,26 @@ const FIRE_OVR = 'assets/CrawlerImages/fire_ovr.webp', FIRE_OVR_WALL = 0.85;   /
 const DARTFLOOR_OVR = { armed: 'assets/CrawlerImages/dartfloor_ovr.webp', spent: 'assets/CrawlerImages/dartfloor_ovr_unarmed.webp' };
 const BLADES_OVR = 'assets/CrawlerImages/blades_ovr.webp', BLADES_OVR_SCALE = 0.9;   // (1.115.19)
 const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
+const DOOR_IMG = 'assets/CrawlerImages/door_wood.webp', GATE_IMG = 'assets/CrawlerImages/gate_iron.webp';
+function lockedDoorTexture() {
+    const target = textures.locked, img = new Image();
+    img.onload = () => {
+        if (!gl || textures.locked !== target) return;
+        const c = document.createElement('canvas'); c.width = c.height = 512;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, 512, 512);
+        // il lucchetto sopra la placca della serratura (a destra, a meta' altezza)
+        const x = 374, y = 300;
+        g.lineWidth = 16; g.strokeStyle = '#8a8f96'; g.beginPath(); g.arc(x, y - 6, 30, Math.PI, 0); g.stroke();
+        g.lineWidth = 6; g.strokeStyle = '#c9ced4'; g.beginPath(); g.arc(x - 3, y - 8, 30, Math.PI * 1.1, Math.PI * 1.6); g.stroke();
+        const gr = g.createLinearGradient(x - 44, y, x + 44, y + 70); gr.addColorStop(0, '#f2cf6a'); gr.addColorStop(0.5, '#c8962e'); gr.addColorStop(1, '#7a5512');
+        g.fillStyle = gr; roundRect(g, x - 44, y - 6, 88, 76, 12); g.fill();
+        g.strokeStyle = '#5a3c0c'; g.lineWidth = 3; roundRect(g, x - 44, y - 6, 88, 76, 12); g.stroke();
+        g.fillStyle = '#2a1a06'; g.beginPath(); g.arc(x, y + 24, 9, 0, 7); g.fill(); g.fillRect(x - 4, y + 24, 8, 24);
+        imageIntoTexture(target, c, null);
+    };
+    img.src = assetUrl(DOOR_IMG);
+}
 const STAIRS_IMG = { down: 'assets/CrawlerImages/stairs_down.webp', up: 'assets/CrawlerImages/stairs_up.webp' };
 const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/CrawlerImages/plate_ovr_down.webp' }, PLATE_OVR_SCALE = 0.8;   // (1.115.16)
 const THEMES = {
