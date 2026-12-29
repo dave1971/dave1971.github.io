@@ -138,6 +138,8 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.124.7) la porta di legno (HRDoor) e la grata a cancello (HRGrataCancello) dell'utente; la porta chiusa a chiave e' la stessa
     // porta con un lucchetto dorato sopra la serratura
     loadWallImage(DOOR_IMG, null, 'door');
+    // (1.124.8) il leggio della biblioteca (HRBibliotecaLeggio): una nicchia segnata come leggio nel livello (decor +32)
+    textures.lectern = makeTexture(paintNiche); loadWallImage(LECTERN_IMG, null, 'lectern');
     loadWallImage(GATE_IMG, null, 'gate');
     lockedDoorTexture();
     loadWallImage(STAIRS_IMG.up, null, 'stairsUpWall');
@@ -407,7 +409,7 @@ function setLevel(rows) {
             // sugli altri lati del blocco (un corridoio parallelo...) e' un muro qualunque
             const face = (nx, ny) => g(out(nx, ny) && c === '#' ? (nearInside(x, y) ? 'wallOut' : 'outWall')
                                        : MOUTHS.includes(c) && !mouthFaces(x, y, nx - x, ny - y) ? 'wall'
-                                       : c === 'N' && !nicheSide(x, y, nx - x, ny - y) ? 'wall' : wallTex[c]);   // (1.115.13)
+                                       : c === 'N' && !nicheSide(x, y, nx - x, ny - y) ? 'wall' : c === 'N' && (deco(x, y) & 32) ? 'lectern' : wallTex[c]);   // (1.115.13); (1.124.8) il leggio
             const hh = (nx, ny) => out(nx, ny) ? OUT_H : 1;
             let h;
             if (!solid(at(x, y - 1))) { h = hh(x, y - 1); quad(face(x, y - 1), [x + 1, 0, y], [x, 0, y], [x, h, y], [x + 1, h, y], NO_NORMAL, 1, h); }
@@ -1257,6 +1259,7 @@ const FIRE_OVR = 'assets/CrawlerImages/fire_ovr.webp', FIRE_OVR_WALL = 0.85;   /
 const DARTFLOOR_OVR = { armed: 'assets/CrawlerImages/dartfloor_ovr.webp', spent: 'assets/CrawlerImages/dartfloor_ovr_unarmed.webp' };
 const BLADES_OVR = 'assets/CrawlerImages/blades_ovr.webp', BLADES_OVR_SCALE = 0.9;   // (1.115.19)
 const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
+const LECTERN_IMG = 'assets/CrawlerImages/wall_library_lectern.webp';
 const DOOR_IMG = 'assets/CrawlerImages/door_wood.webp', GATE_IMG = 'assets/CrawlerImages/gate_iron.webp';
 function lockedDoorTexture() {
     const target = textures.locked, img = new Image();
