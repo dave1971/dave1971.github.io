@@ -1673,6 +1673,24 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* (1.124.0) la scheda della casa sopra la vista, durante la passeggiata */
 .gg-walk-card { max-width: 420px; max-height: 92%; overflow: auto; text-align: left; }
 .gg-walk-card h3 { margin: 0 0 4px; }
+/* (1.126.0) le botteghe del ricettario: Fabbro e Alchimista */
+.gg-craft { box-sizing: border-box; width: min(760px, 100%); max-height: 92vh; overflow: auto; }
+.gg-craft h2 { margin: 0 0 6px; }
+.gg-craft h3 { margin: 12px 0 6px; font-size: 1em; color: #e8c46a; }
+.gg-craft-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.gg-craft-tabs .gg-btn.on { border-color: #e8c46a; box-shadow: 0 0 0 1px #e8c46a inset; }
+.gg-craft-tabs .gg-spi-gold { margin-left: auto; }
+.gg-craft-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.gg-craft-row { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(255,255,255,.03); }
+.gg-craft-row.ready { border-color: rgba(232,196,106,.55); }
+.gg-craft-out { width: 44px; height: 44px; object-fit: contain; flex: 0 0 44px; }
+.gg-craft-body { flex: 1; min-width: 0; }
+.gg-craft-ings { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.gg-craft-ing { display: inline-flex; align-items: center; gap: 3px; font-size: .82em; padding: 1px 6px 1px 2px; border-radius: 6px; background: rgba(255,255,255,.06); border-left: 3px solid #5a9a5a; }
+.gg-craft-ing.short { border-left-color: #c0503a; opacity: .8; }
+.gg-craft-ing img, .gg-craft-buy img { width: 20px; height: 20px; object-fit: contain; }
+.gg-craft-go { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: 0 0 auto; }
+.gg-craft-buy { display: inline-flex; align-items: center; gap: 4px; }
 /* (1.125.0, fase 5) i luoghi condivisi della citta' degli eroi */
 .gg-place-card { max-width: 480px; }
 .gg-walk-card.gg-place-card p, .gg-walk-card.gg-place-card li, .gg-walk-card.gg-place-card h4 { text-align: left; }
