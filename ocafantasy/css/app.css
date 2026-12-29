@@ -879,13 +879,14 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-inv-side { display: flex; flex-direction: column; min-width: 0; padding-top: 34px; }
 .gg-inv-side .gg-inv-menu { margin-top: 0; width: auto; flex: 1 1 auto; overflow: auto; }
 .gg-inv-hint { margin: 24px 8px; text-align: center; }
-.gg-inv-desc { line-height: 1.4; max-height: calc(3 * 1.4em); overflow-y: auto; padding-right: 4px; }
+.gg-inv-desc { line-height: 1.4; max-height: calc(16 * 1.4em); overflow-y: auto; padding-right: 4px; }   /* (1.124.13) nella colonna a destra c'e' spazio: tutta la descrizione */
 .gg-inv-give { padding-top: 8px; border-top: 1px dashed var(--line); }
 .gg-inv-give .gg-btn small { margin-left: 4px; }
 @media (max-width: 1100px) {
   .gg-inv { --t: clamp(60px, min(calc((100vh - 420px) / 4), calc((100vw - 150px) / 8)), 130px); }
   .gg-inv-body { grid-template-columns: auto auto; }
   .gg-inv-side { grid-column: 1 / -1; padding-top: 0; }
+  .gg-inv-desc { max-height: calc(6 * 1.4em); }
 }
 @media (max-width: 760px) { .gg-inv-body { grid-template-columns: minmax(0, 1fr); } .gg-inv { --t: calc((100vw - 90px) / 4); } }
 
