@@ -97,7 +97,8 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.dartPlateSpentImg) loadWallImage(th.dartPlateSpentImg, null, 'trapDartsSpent');
     if (th.bladesImg) { loadWallImage(th.bladesImg, null, 'wallBlades', true); loadWallImage(th.bladesImg, null, 'wallBladesSpent'); }   // (1.112.1) le lame dal muro
     if (th.gasImg) { loadWallImage(th.gasImg, null, 'trapGas', true); loadWallImage(th.gasImg, null, 'trapGasSpent'); }   // (1.111.14) il gas: armata con l'alone
-    if (th.spikesImg) loadWallImage(th.spikesImg, null, 'trapSpikes', true);            // (1.112.4) le punte dal pavimento: armata con l'alone
+    // (1.112.4) le lance dal pavimento: armata con l'alone; (1.124.1) la piastra con i buchi vuoti, le punte sono in 3D (addSpikeTips)
+    if (th.spikesImg) loadWallImage(th.spikesSpentImg || th.spikesImg, null, 'trapSpikes', true);
     if (th.spikesSpentImg) loadWallImage(th.spikesSpentImg, null, 'trapSpikesSpent');
     if (th.floorImg) loadWallImage(th.floorImg, thName && thCond !== undefined ? cond : null, 'floor');
     if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts', true);     // (1.111.9) armata: alone rosso
@@ -148,6 +149,10 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     overlayOnWall(th, dress, 'wallTrapSpent', FIRE_OVR, false, FIRE_OVR_WALL);
     // (1.115.27) la piastra dei dardi a pavimento (HR_Trap_Dart_Floor): armata con le punte, scattata senza; dove il tema non ha la sua
     if (!th.dartPlateImg) overlayOnWall(th, dress, 'trapDarts', DARTFLOOR_OVR.armed, true, 1, true);
+    if (!th.spikesImg) {          // (1.124.1) le lance dal pavimento: le grate sul pavimento del tema, le punte in 3D
+        overlayOnWall(th, dress, 'trapSpikes', DARTFLOOR_OVR.spent, true, 1, true);
+        overlayOnWall(th, dress, 'trapSpikesSpent', DARTFLOOR_OVR.spent, false, 1, true);
+    }
     if (!th.dartPlateSpentImg) overlayOnWall(th, dress, 'trapDartsSpent', DARTFLOOR_OVR.spent, false, 1, true);
     const gasOvr = th.gasOvr === undefined ? GAS_OVR : th.gasOvr;
     if (gasOvr) {
@@ -207,7 +212,7 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = []; haltUntil = 0;
-    cityNow = null;
+    cityNow = null; dying = []; crumbleIds = new Set();
     gl = null; canvas = null; meshes = []; sprites = []; propSprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
@@ -223,6 +228,12 @@ function loadLevel(rows, creatures, itemList, decor) {
 // compaiono, quelle che mancano (uccise) spariscono.
 function setCreatures(list, animate) {
     const now = performance.now(), old = new Map(sprites.map(s => [s.id, s]));
+    const alive = new Set(list.map(c => c.id));
+    for (const s of sprites) if (!alive.has(s.id) && crumbleIds.has(s.id) && s.tex) {
+        crumbleIds.delete(s.id);
+        const dust = Array.from({ length: 46 }, () => ({ b: Math.random(), u: Math.random() - 0.5, vx: (Math.random() - 0.5) * 0.25, sz: 0.012 + Math.random() * 0.02 }));
+        dying.push({ ...s, t0: now, dust, from: null });
+    }
     sprites = list.map(c => {
         const s = old.get(c.id) || { id: c.id, x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0, flash: 0 };
         if (animate && (s.x !== c.x || s.y !== c.y)) { s.from = { x: s.x, y: s.y }; s.t0 = now; }
@@ -247,6 +258,9 @@ function setCreatures(list, animate) {
 // (1.115.17) La sequenza: incantesimo lanciato, impatto (il lampo), poi il mostro morto sparisce e INSIEME compaiono i
 // suoi tesori e i resti (items e pianta aspettano con i mostri). Se arriva un'altra mossa prima, l'attesa si chiude subito.
 let pendingCreatures = null, pendingFlush = null;
+// (1.124.1) i non morti distrutti dallo Scaccia: invece di sparire si sbriciolano (dall'alto in basso, con la polvere)
+let dying = [], crumbleIds = new Set();
+const CRUMBLE_MS = 1300;
 function flushPending() {
     if (!pendingFlush) return;
     clearTimeout(pendingCreatures); pendingCreatures = null;
@@ -255,6 +269,7 @@ function flushPending() {
 function apply(r) {
     if (!r || !gl) return;
     flushPending();
+    for (const id of r.crumble || []) crumbleIds.add(id);
     if (r.newLevel && cityNow) return;            // (1.124.0) fra piazza e quartiere la vista riparte (StartView) con le case nuove
     if (r.newLevel) loadLevel(r.rows, r.creatures, r.items, r.decor);
     else {
@@ -410,6 +425,7 @@ function setLevel(rows) {
             if (out(x - 1, y)) quad(g('wallOut'), [x, 1, y], [x, 1, y + 1], [x, OUT_H, y + 1], [x, OUT_H, y]);
             if (out(x + 1, y)) quad(g('wallOut'), [x + 1, 1, y + 1], [x + 1, 1, y], [x + 1, OUT_H, y], [x + 1, OUT_H, y + 1]);
         }
+        if (c === 'z') addSpikeTips(g('dartMetal'), x, y);       // (1.124.1) le punte delle lance che spuntano dai buchi
         if (deco(x, y) & 2) propSprites.push({ x, y, tex: textures.heartChest, w: 0.62, h: 0.44, lift: 0, dx: 0, dz: 0, flash: 0, glow: o ? 0.42 : 0.12 });   // il baule del cuore
         if ('DdLGg'.includes(c)) {
             // il battente sta a meta' casella, di traverso al passaggio; aperta = sollevata quasi tutta nel soffitto
@@ -487,6 +503,23 @@ function glyph(ch) {
 // ritaglio) un'asta e una piramide di metallo che escono dal muro lungo la normale della faccia, illuminate dalla torcia.
 let dartTips = false, dartTipScale = 1;
 const DART_MOUTHS = [0.1, 0.3, 0.5, 0.7, 0.9];          // i centri delle bocche nell'immagine frontale (a meta' altezza)
+// (1.124.1) Le lance dal pavimento armate e scoperte: da ognuno dei 3x3 buchi della piastra spuntano due punte di metallo
+// (un'asta corta e una piramide), come i dardi a parete ma verso l'alto.
+function addSpikeTips(out, x, y) {
+    const s = 0.012, a = 0.05, hh = 0.026, a2 = 0.14;
+    for (const fz of [1 / 6, 0.5, 5 / 6]) for (const fx of [1 / 6, 0.5, 5 / 6]) for (const off of [-0.035, 0.035]) {
+        const cx = x + fx + off, cz = y + fz;
+        const P = (dx, h, dz) => [cx + dx, h, cz + dz];
+        quad(out, P(-s, 0, s), P(s, 0, s), P(s, a, s), P(-s, a, s), [0, 0, 1]);
+        quad(out, P(s, 0, -s), P(-s, 0, -s), P(-s, a, -s), P(s, a, -s), [0, 0, -1]);
+        quad(out, P(s, 0, s), P(s, 0, -s), P(s, a, -s), P(s, a, s), [1, 0, 0]);
+        quad(out, P(-s, 0, -s), P(-s, 0, s), P(-s, a, s), P(-s, a, -s), [-1, 0, 0]);
+        const b = [P(-hh, a, hh), P(hh, a, hh), P(hh, a, -hh), P(-hh, a, -hh)], A = P(0, a2, 0);
+        const ns = [[0, 0.5, 1], [1, 0.5, 0], [0, 0.5, -1], [-1, 0.5, 0]];
+        for (let i = 0; i < 4; i++) { vtx(out, b[i], 0, 0, ns[i]); vtx(out, b[(i + 1) % 4], 1, 0, ns[i]); vtx(out, A, 0.5, 1, ns[i]); }
+    }
+}
+
 function addDartTips(out, x, y, dx, dy) {
     const n = [dx, 0, dy], L = [-dy, 0, dx], U = [0, 1, 0];
     const cx = x + 0.5 + dx * 0.5, cz = y + 0.5 + dy * 0.5;
@@ -810,6 +843,37 @@ function frame(now) {
         if (s.monster) picks.push({ id: s.id, rect: screenRect(mvp, [[cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]]), d: Math.hypot(cx - ex, cz - ez) });
         if (s.hp >= 0) bars.push({ cx, cz, y: Math.min(y0 + h + 0.035, BAR_TOP), w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
     }
+    // (1.124.1) lo sbriciolamento: la figura si consuma dall'alto verso il basso e la polvere cade
+    if (dying.length) {
+        gl.uniform1f(prog.uFlash, 0);
+        dying = dying.filter(s => now - s.t0 < CRUMBLE_MS);
+        for (const s of dying) {
+            const k = Math.min(1, (now - s.t0) / CRUMBLE_MS), f = Math.max(0, 1 - k * 1.15);
+            const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, kk = s.gn > 1 ? 0.72 : 1;
+            const cx = s.x + 0.5 + s.dx + rx * side, cz = s.y + 0.5 + s.dz + rz * side, hw = s.w * kk / 2, h = s.h * kk, y0 = s.lift;
+            gl.uniform1f(prog.uGlow, 0.1);
+            if (f > 0) {
+                const v = [];
+                quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h * f, cz + rz * hw], [cx - rx * hw, y0 + h * f, cz - rz * hw], NO_NORMAL, 1, f);
+                gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+                bindTex(s.tex); draw(spriteBuf, 6);
+            }
+            const v2 = [];
+            for (const p of s.dust) {
+                const born = 1 - p.b;                                   // la polvere nasce dove passa il bordo che si consuma
+                if (k * 1.15 < born) continue;
+                const age = (k * 1.15 - born) * CRUMBLE_MS / 1000;
+                const py = y0 + h * p.b - 1.6 * age * age, px = p.u * 2 * hw + p.vx * age;
+                if (py < 0) continue;
+                const qx = cx + rx * px, qz = cz + rz * px;
+                quad(v2, [qx - rx * p.sz, py, qz - rz * p.sz], [qx + rx * p.sz, py, qz + rz * p.sz], [qx + rx * p.sz, py + p.sz * 2, qz + rz * p.sz], [qx - rx * p.sz, py + p.sz * 2, qz - rz * p.sz]);
+            }
+            if (v2.length) {
+                gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v2), gl.DYNAMIC_DRAW);
+                bindTex(solidTex('d')); draw(spriteBuf, v2.length / 8);
+            }
+        }
+    }
     // (1.102.9) le barre dei PV sopra i mostri, senza numeri: fondo scuro e riempimento verde / giallo / rosso,
     // di luce propria (non si scuriscono con la distanza) e rivolte verso chi guarda
     if (bars.length) {
@@ -864,7 +928,7 @@ function pick(e) {
 }
 
 // (1.102.9) texture di un colore solo, per le barre dei PV
-const SOLID = { f: [255, 214, 90, 255], b: [150, 132, 110, 255], k: [40, 26, 22, 255], g: [86, 200, 92, 255], y: [232, 196, 60, 255], r: [214, 58, 44, 255] };
+const SOLID = { d: [168, 158, 140, 255], f: [255, 214, 90, 255], b: [150, 132, 110, 255], k: [40, 26, 22, 255], g: [86, 200, 92, 255], y: [232, 196, 60, 255], r: [214, 58, 44, 255] };
 let solidCache = {};
 function solidTex(key) {
     if (solidCache[key]) return solidCache[key];
@@ -1858,6 +1922,12 @@ const CITY_KIND = {
     Cave:       { fu: 0,   fw: 3, fh: 2.2, dep: 2.6, wh: 1.8, rh: 0 },
     Undercroft: { fu: 0.5, fw: 2, fh: 1.5, dep: 1.6, wh: 1.3, rh: 0 }
 };
+// (1.124.1) le case fatte a RIQUADRI dell'utente (1x1: muro con la trave, finestra, porta, coppi): per tipo e stato.
+// Il piano terra e' una fila di riquadri interi (finestra, porta, finestra), sopra una fascia di mezzo riquadro e il timpano.
+const CITY_KITS = {
+    Cottage_0: { wall: 'assets/CrawlerImages/house1_wall.webp', window: 'assets/CrawlerImages/house1_window.webp',
+                 door: 'assets/CrawlerImages/house1_door.webp', roof: 'assets/CrawlerImages/house1_roof.webp', dep: 2.6, rh: 0.9 }
+};
 const CITY_GLOW = { cityF: 0.66, cityS: 0.5, cityR: 0.56, cityP: 0.7, cityG: 0.62, cityV: 0.8, cityW: 0.5, cityL: 0.42 };
 
 function cityCanvasTex(w, h, paint, repeat) {
@@ -2086,6 +2156,8 @@ function buildCity(g) {
         // il prato del lotto
         quad(g(lawn), [l.x, 0.003, l.y + 3], [l.x + 3, 0.003, l.y + 3], [l.x + 3, 0.003, l.y], [l.x, 0.003, l.y], NO_NORMAL, 3, 3);
         const F = cityFrame(l.x, l.y, l.face), P = F.P;
+        const kit = l.site && CITY_KITS[l.site + '_' + l.cond];
+        if (kit) { cityKitHouse(g, l, F, kit); cityPlate(g, l, F); continue; }
         const k = l.site && CITY_KIND[l.site];
         if (!k) { cityFreeLot(g, l, F); continue; }
         const fk = cityTex(`cityF:facade_${l.site.toLowerCase()}_${l.cond}`, () => paintFacade(l.site, l.cond));
@@ -2106,13 +2178,7 @@ function buildCity(g) {
         } else {
             quad(g(sk), P(u0, 0, h), P(u1, 0, h), P(u1, d, h), P(u0, d, h), [0, 1, 0], u1 - u0, d);     // il tetto piatto
         }
-        // la targa col nome su un paletto all'angolo sinistro del lotto, verso la via
-        const pk = `cityP:plate_${l.lot}`;
-        if (!textures[pk]) textures[pk] = paintPlate(l.owner || '', !!l.mine);
-        const post = cityTex('cityW:post', () => cityCanvasTex(64, 64, (gg, w, hh) => { gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, hh); }, true));
-        quad(g(post), P(0.38, -0.12, 0), P(0.44, -0.12, 0), P(0.44, -0.12, 0.62), P(0.38, -0.12, 0.62), F.out);
-        quad(g(pk), P(0.05, -0.14, 0.38), P(0.77, -0.14, 0.38), P(0.77, -0.14, 0.6), P(0.05, -0.14, 0.6), F.out);
-        quad(g(pk), P(0.77, -0.1, 0.38), P(0.05, -0.1, 0.38), P(0.05, -0.1, 0.6), P(0.77, -0.1, 0.6), negV(F.out));
+        cityPlate(g, l, F);
     }
     if (cityNow.fountain) {
         const f = cityNow.fountain;                      // il lastricato sotto la fontana (per il motore sono muri)
@@ -2120,6 +2186,55 @@ function buildCity(g) {
         cityFountain(g, f.x + 0.5, f.y + 0.5);
     }
     for (const gt of cityNow.gates || []) cityGate(g, gt);
+}
+
+// la targa col nome su un paletto all'angolo sinistro del lotto, verso la via
+function cityPlate(g, l, F) {
+    const P = F.P, pk = `cityP:plate_${l.lot}`;
+    if (!textures[pk]) textures[pk] = paintPlate(l.owner || '', !!l.mine);
+    const post = cityTex('cityW:post', () => cityCanvasTex(64, 64, (gg, w, hh) => { gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, hh); }, true));
+    quad(g(post), P(0.38, -0.12, 0), P(0.44, -0.12, 0), P(0.44, -0.12, 0.62), P(0.38, -0.12, 0.62), F.out);
+    quad(g(pk), P(0.05, -0.14, 0.38), P(0.77, -0.14, 0.38), P(0.77, -0.14, 0.6), P(0.05, -0.14, 0.6), F.out);
+    quad(g(pk), P(0.77, -0.1, 0.38), P(0.05, -0.1, 0.38), P(0.05, -0.1, 0.6), P(0.77, -0.1, 0.6), negV(F.out));
+}
+
+// un quadrilatero con le coordinate della texture scelte (u0,v0 in basso a sinistra, u1,v1 in alto a destra)
+function quadUV(out, a, b, c, d, u0, v0, u1, v1, n = NO_NORMAL) {
+    const v = [[...a, u0, v0, ...n], [...b, u1, v0, ...n], [...c, u1, v1, ...n], [...d, u0, v1, ...n]];
+    for (const i of [0, 1, 2, 0, 2, 3]) out.push(...v[i]);
+}
+// una texture del kit: un colore finche' non arriva l'immagine
+function cityKitTex(key, url) {
+    if (!textures[key]) { textures[key] = cityCanvasTex(16, 16, (gg, w, h) => { gg.fillStyle = '#a8845a'; gg.fillRect(0, 0, w, h); }, true); cityLoadImage(url, key); }
+    return key;
+}
+// (1.124.1) la casa a riquadri: fronte (finestra, porta, finestra), fianchi e retro di muro con una finestra, fascia, timpano, tetto
+function cityKitHouse(g, l, F, kit) {
+    const P = F.P, id = l.site.toLowerCase() + l.cond;
+    const tw = cityKitTex(`cityF:kw_${id}`, kit.wall), tn = cityKitTex(`cityF:kn_${id}`, kit.window), td = cityKitTex(`cityF:kd_${id}`, kit.door);
+    const tr = cityKitTex(`cityR:kr_${id}`, kit.roof);
+    const d = kit.dep, H1 = 1, H2 = 1.5, top = H2 + kit.rh;
+    // una parete da (ua) a (ub) lungo la linea f(u) -> punto, riquadri interi in basso e la meta' alta di un muro sopra
+    const row = (pts, tiles, n) => {
+        for (let i = 0; i < tiles.length; i++) {
+            const [a, b] = [pts(i), pts(i + 1)];
+            quadUV(g(tiles[i]), [a[0], 0, a[2]], [b[0], 0, b[2]], [b[0], H1, b[2]], [a[0], H1, a[2]], 0, 0, 1, 1, n);
+            quadUV(g(tw), [a[0], H1, a[2]], [b[0], H1, b[2]], [b[0], H2, b[2]], [a[0], H2, a[2]], 0, 0.5, 1, 1, n);
+        }
+    };
+    row(i => P(i, -0.005, 0), [tn, td, tn], F.out);                                         // la facciata
+    const along = (u, v0, v1, k) => i => P(u, v0 + (v1 - v0) * i / k, 0);
+    const n = Math.round(d), sideTiles = Array.from({ length: n }, (_, i) => i === Math.floor(n / 2) ? tn : tw);
+    row(i => P(0, d - d * i / n, 0), sideTiles, negV(F.U));                                   // fianco sinistro
+    row(i => P(3, d * i / n, 0), sideTiles, F.U);                                             // fianco destro
+    row(i => P(3 - i, d, 0), [tw, tn, tw], F.D);                                              // il retro
+    // i timpani (muro) e il tetto di coppi
+    const um = 1.5;
+    cTri(g(tw), P(0, -0.005, H2), P(3, -0.005, H2), P(um, -0.005, top), [0, 0], [3, 0], [1.5, kit.rh], F.out);
+    cTri(g(tw), P(3, d, H2), P(0, d, H2), P(um, d, top), [0, 0], [3, 0], [1.5, kit.rh], F.D);
+    const slope = Math.hypot(um, kit.rh);
+    quad(g(tr), P(-0.1, -0.12, H2 - 0.06), P(-0.1, d + 0.1, H2 - 0.06), P(um, d + 0.1, top), P(um, -0.12, top), [0, 1, 0], d + 0.2, slope);
+    quad(g(tr), P(3.1, d + 0.1, H2 - 0.06), P(3.1, -0.12, H2 - 0.06), P(um, -0.12, top), P(um, d + 0.1, top), [0, 1, 0], d + 0.2, slope);
 }
 
 // Un lotto libero: il muretto con il cancello sulla via e il cartello.
