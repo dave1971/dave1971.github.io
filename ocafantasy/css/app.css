@@ -1,4 +1,4 @@
-﻿.valid.modified:not([type=checkbox]) {
+.valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;
 }
 
@@ -1673,6 +1673,18 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 /* (1.124.0) la scheda della casa sopra la vista, durante la passeggiata */
 .gg-walk-card { max-width: 420px; max-height: 92%; overflow: auto; text-align: left; }
 .gg-walk-card h3 { margin: 0 0 4px; }
+/* (1.125.0, fase 5) i luoghi condivisi della citta' degli eroi */
+.gg-place-card { max-width: 480px; }
+.gg-walk-card.gg-place-card p, .gg-walk-card.gg-place-card li, .gg-walk-card.gg-place-card h4 { text-align: left; }
+.gg-place-card h4 { margin: 10px 0 4px; color: #e8c46a; font-size: .95em; }
+.gg-place-list { list-style: none; margin: 0; padding: 0; }
+ol.gg-place-list { counter-reset: rank; }
+.gg-place-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
+ol.gg-place-list li::before { counter-increment: rank; content: counter(rank) "."; min-width: 1.4em; opacity: .7; }
+.gg-place-list li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gg-place-heroes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.gg-community { color: #f2c94c; }
+.gg-spi-announce { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 /* (1.124.8) le pagine della Cronaca sul leggio */
 .gg-lectern { max-width: 460px; max-height: 92%; overflow: auto; }
 /* (1.124.9) cosa fa ogni invocazione dell'Ankh */

@@ -16,7 +16,7 @@
 // (1.113.1) le immagini con la versione del gioco nell'indirizzo (la stessa ?v= con cui si carica questo modulo):
 // cambiando un'immagine senza cambiarle nome, il browser non tiene quella vecchia.
 const ASSET_V = new URL(import.meta.url).searchParams.get('v') || '';
-function assetUrl(u) { const x = new URL(u, document.baseURI); if (ASSET_V) x.searchParams.set('v', ASSET_V); return x.href; }
+function assetUrl(u) { if (u.startsWith('data:')) return u; const x = new URL(u, document.baseURI); if (ASSET_V) x.searchParams.set('v', ASSET_V); return x.href; }
 
 
 let gl = null, canvas = null, dotnet = null, prog = null, raf = 0;
@@ -452,7 +452,7 @@ function setLevel(rows) {
         else if ('BCIRAbeufyc'.includes(c)) buildProp(c, x, y, g);
         else if (FURN[c]) placeFurniture(FURN[c], x, y, g, o);
     }
-    buildCity(g);
+    buildCity(g, (x, y) => solid(at(x, y)));
     for (const m of meshes) gl.deleteBuffer(m.buf);
     meshes = Object.entries(groups).map(([k, v]) => {
         const buf = gl.createBuffer();
@@ -2162,12 +2162,12 @@ function cityText(g, text, x, y, maxW, px, color) {
     let size = px; do { g.font = `bold ${size}px Georgia, serif`; size -= 2; } while (g.measureText(text).width > maxW && size > 10);
     g.fillText(text, x, y);
 }
-function paintPlate(name, mine) {
+function paintPlate(name, mine, community) {
     return cityCanvasTex(256, 64, (g, w, h) => {
-        g.fillStyle = '#6b4a2a'; g.fillRect(0, 0, w, h);
-        g.fillStyle = mine ? '#f0d878' : '#e8d8a8'; g.fillRect(5, 5, w - 10, h - 10);
-        if (mine) { g.strokeStyle = '#b08820'; g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18); }
-        cityText(g, name, w / 2, h / 2 + 1, w - 24, 30, '#3a2410');
+        g.fillStyle = community ? '#8a6410' : '#6b4a2a'; g.fillRect(0, 0, w, h);
+        g.fillStyle = community ? '#f2c94c' : mine ? '#f0d878' : '#e8d8a8'; g.fillRect(5, 5, w - 10, h - 10);
+        if (mine || community) { g.strokeStyle = community ? '#7a5208' : '#b08820'; g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18); }
+        cityText(g, (community ? '\u2605 ' : '') + name, w / 2, h / 2 + 1, w - 24, 30, '#3a2410');   // (1.125.0) luogo della comunita': targa d'oro
     });
 }
 function paintVeil(label, color) {        // dietro le porte della piazza: la luce della via e il nome di dove si va
@@ -2182,11 +2182,11 @@ function paintVeil(label, color) {        // dietro le porte della piazza: la lu
 }
 
 // Un sistema di riferimento del lotto: u lungo la facciata (da sinistra, guardandola dalla via), v verso l'interno, h in alto.
-function cityFrame(x, y, face) {
+function cityFrame(x, y, face, n = 3) {          // n = il lato (3 per i lotti; 1 per bacheca e statua, 1.125.0)
     let o, U, D;
-    if (face === 0) { o = [x + 3, y]; U = [-1, 0]; D = [0, 1]; }          // facciata a nord
-    else if (face === 2) { o = [x, y + 3]; U = [1, 0]; D = [0, -1]; }     // a sud
-    else if (face === 1) { o = [x + 3, y + 3]; U = [0, -1]; D = [-1, 0]; } // a est
+    if (face === 0) { o = [x + n, y]; U = [-1, 0]; D = [0, 1]; }          // facciata a nord
+    else if (face === 2) { o = [x, y + n]; U = [1, 0]; D = [0, -1]; }     // a sud
+    else if (face === 1) { o = [x + n, y + n]; U = [0, -1]; D = [-1, 0]; } // a est
     else { o = [x, y]; U = [0, 1]; D = [1, 0]; }                          // a ovest
     const P = (u, v, h) => [o[0] + U[0] * u + D[0] * v, h, o[1] + U[1] * u + D[1] * v];
     return { P, out: [-D[0], 0, -D[1]], U: [U[0], 0, U[1]], D: [D[0], 0, D[1]] };
@@ -2200,10 +2200,11 @@ function cityCovered() {
     if (!cityNow) return set;
     for (const l of cityNow.lots || []) for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) set.add((l.x + dx) + ',' + (l.y + dy));
     if (cityNow.fountain) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) set.add((cityNow.fountain.x + dx) + ',' + (cityNow.fountain.y + dy));
+    for (const p of cityNow.places || []) for (let dy = 0; dy < p.d; dy++) for (let dx = 0; dx < p.w; dx++) set.add((p.x + dx) + ',' + (p.y + dy));   // (1.125.0)
     return set;
 }
 
-function buildCity(g) {
+function buildCity(g, solidAt) {
     if (!cityNow) return;
     const lawn = cityTex('cityL:lawn', () => cityCanvasTex(256, 256, paintLawn, true));
     for (const l of cityNow.lots || []) {
@@ -2244,12 +2245,24 @@ function buildCity(g) {
         propSprites.push(fs);
     }
     for (const gt of cityNow.gates || []) cityGate(g, gt);
+    for (const p of cityNow.places || []) cityPlace(g, p);          // (1.125.0, fase 5) i luoghi condivisi
+    // (1.125.0) dietro la bacheca e la statua (una casella, non coprono tutto): le facce dei muri accanto, che il motore non
+    // disegna perche' da' su una casella "muro"
+    const cov = cityCovered();
+    for (const p of cityNow.places || []) {
+        if (p.w !== 1 || p.d !== 1) continue;
+        const x = p.x, y = p.y, wl = g('outWall');
+        if (solidAt(x, y - 1) && !cov.has(x + ',' + (y - 1))) quad(wl, [x, 0, y], [x + 1, 0, y], [x + 1, OUT_H, y], [x, OUT_H, y], NO_NORMAL, 1, OUT_H);
+        if (solidAt(x, y + 1) && !cov.has(x + ',' + (y + 1))) quad(wl, [x + 1, 0, y + 1], [x, 0, y + 1], [x, OUT_H, y + 1], [x + 1, OUT_H, y + 1], NO_NORMAL, 1, OUT_H);
+        if (solidAt(x - 1, y) && !cov.has((x - 1) + ',' + y)) quad(wl, [x, 0, y + 1], [x, 0, y], [x, OUT_H, y], [x, OUT_H, y + 1], NO_NORMAL, 1, OUT_H);
+        if (solidAt(x + 1, y) && !cov.has((x + 1) + ',' + y)) quad(wl, [x + 1, 0, y], [x + 1, 0, y + 1], [x + 1, OUT_H, y + 1], [x + 1, OUT_H, y], NO_NORMAL, 1, OUT_H);
+    }
 }
 
 // la targa col nome su un paletto all'angolo sinistro del lotto, verso la via
 function cityPlate(g, l, F) {
-    const P = F.P, pk = `cityP:plate_${l.lot}`;
-    if (!textures[pk]) textures[pk] = paintPlate(l.owner || '', !!l.mine);
+    const P = F.P, pk = `cityP:plate_${l.lot}_${l.community ? 1 : 0}`;
+    if (!textures[pk]) textures[pk] = paintPlate(l.owner || '', !!l.mine, !!l.community);
     const post = cityTex('cityW:post', () => cityCanvasTex(64, 64, (gg, w, hh) => { gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, hh); }, true));
     quad(g(post), P(0.38, -0.12, 0), P(0.44, -0.12, 0), P(0.44, -0.12, 0.62), P(0.38, -0.12, 0.62), F.out);
     quad(g(pk), P(0.05, -0.14, 0.38), P(0.77, -0.14, 0.38), P(0.77, -0.14, 0.6), P(0.05, -0.14, 0.6), F.out);
@@ -2345,4 +2358,146 @@ function cityGate(g, gt) {
     const key = `cityV:veil_${gt.district}_${gt.closed ? 1 : 0}`;
     if (!textures[key]) textures[key] = paintVeil(gt.label || '', gt.closed ? '#6d6d6d' : (gt.color || '#7a5a20'));
     quad(g(key), V(fa, 0), V(fb, 0), V(fb, 2.0), V(fa, 2.0), n);
+}
+
+// ==================================================================================================
+// (1.125.0, fase 5) I LUOGHI CONDIVISI: la Taverna e il Mercato della piazza e le sale di gilda dei quartieri (edifici
+// 3x3 con la facciata e l'insegna), la bacheca delle classifiche e la statua degli eroi (una casella). Texture semplici
+// disegnate qui finche' non arrivano le immagini dell'utente (CITY_IMG: 'place_tavern', 'place_market', 'place_guild_N').
+// ==================================================================================================
+const PLACE_KIND = {
+    tavern: { fh: 3.0, dep: 2.7, wh: 2.0, rh: 0.95, side: 'Cottage', roof: 'Cottage' },
+    market: { fh: 2.5, dep: 2.4, wh: 1.9, rh: 0.6, side: 'Chapel', roof: 'Cottage' },
+    guild:  { fh: 3.6, dep: 2.8, wh: 2.5, rh: 1.05, side: 'Chapel', roof: 'Chapel' }
+};
+function cityPlace(g, p) {
+    // il lastricato sotto (per il motore sono muri)
+    quad(g('ground'), [p.x, 0, p.y + p.d], [p.x + p.w, 0, p.y + p.d], [p.x + p.w, 0, p.y], [p.x, 0, p.y], NO_NORMAL, p.w, p.d);
+    if (p.kind === 'board') return cityBoard(g, p);
+    if (p.kind === 'statue') return cityStatue(g, p);
+    const k = PLACE_KIND[p.kind]; if (!k) return;
+    const F = cityFrame(p.x, p.y, p.face), P = F.P;
+    const fk = cityTex(`cityF:place_${p.kind}${p.kind === 'guild' ? '_' + p.district : ''}`, () => paintPlaceFacade(p, k));
+    const sk = cityTex(`cityS:side_${k.side.toLowerCase()}`, () => paintSide(k.side));
+    const rk = cityTex(`cityR:roof_${k.roof.toLowerCase()}`, () => paintRoof(k.roof));
+    const d = k.dep, h = k.wh;
+    quad(g(fk), P(0, -0.01, 0), P(3, -0.01, 0), P(3, -0.01, k.fh), P(0, -0.01, k.fh), F.out);
+    quad(g(sk), P(0, d, 0), P(0, 0, 0), P(0, 0, h), P(0, d, h), negV(F.U), d, h);
+    quad(g(sk), P(3, 0, 0), P(3, d, 0), P(3, d, h), P(3, 0, h), F.U, d, h);
+    quad(g(sk), P(3, d, 0), P(0, d, 0), P(0, d, h), P(3, d, h), F.D, 3, h);
+    const um = 1.5, top = h + k.rh, slope = Math.hypot(um, k.rh);
+    quad(g(rk), P(-0.08, -0.02, h - 0.05), P(-0.08, d + 0.08, h - 0.05), P(um, d + 0.08, top), P(um, -0.02, top), [0, 1, 0], d + 0.1, slope);
+    quad(g(rk), P(3.08, d + 0.08, h - 0.05), P(3.08, -0.02, h - 0.05), P(um, -0.02, top), P(um, d + 0.08, top), [0, 1, 0], d + 0.1, slope);
+    cTri(g(sk), P(3, d, h), P(0, d, h), P(um, d, top), [0, 0], [3, 0], [1.5, k.rh], F.D);
+}
+
+// la facciata intera (larga 3 caselle, alta fh): il tetto ritagliato sul cielo, l'insegna con il nome
+function paintPlaceFacade(p, k) {
+    const W = 3 * 256, H = k.fh * 256, eave = H - k.wh * 256;
+    return cityCanvasTex(512, 512, (g0) => {
+        g0.save(); g0.scale(512 / W, 512 / H);
+        const g = g0, r = rng(p.kind.length * 71 + (p.district + 2) * 13);
+        const gable = (slate) => { g.save(); g.beginPath(); g.moveTo(0, eave); g.lineTo(W / 2, 0); g.lineTo(W, eave); g.closePath(); g.clip(); cTiles(g, 0, 0, W, eave, slate); g.restore(); };
+        const sign = (x, y, w, h, bg, fg) => { g.fillStyle = '#4a2e16'; g.fillRect(x - 6, y - 6, w + 12, h + 12); g.fillStyle = bg; g.fillRect(x, y, w, h); cityText(g, p.sign || '', x + w / 2, y + h / 2 + 2, w - 24, h * 0.62, fg); };
+        if (p.kind === 'tavern') {
+            gable(false);
+            g.fillStyle = '#d8c9a8'; g.beginPath(); g.moveTo(70, eave); g.lineTo(W / 2, 50); g.lineTo(W - 70, eave); g.fill();
+            cWindow(g, W / 2 - 45, eave - 160, 90, 90, '#5a3a1e', 0.5);
+            cPlaster(g, 0, eave, W, H - eave, r, '#e0d0a8');
+            g.fillStyle = '#5a3a1e'; for (const bx of [0, W / 3 - 8, 2 * W / 3 - 8, W - 16]) g.fillRect(bx, eave, 16, H - eave);
+            g.fillRect(0, eave, W, 14);
+            for (const wx of [60, W - 180]) cWindow(g, wx, eave + 150, 120, 110, '#5a3a1e', 0.55);
+            cDoor(g, W / 2 - 75, H - 260, 150, 260, '#6a3f22');
+            sign(W / 2 - 170, eave + 26, 340, 92, '#e8d8a8', '#5a2410');
+            g.fillStyle = '#c08a30'; g.beginPath(); g.ellipse(W / 2 + 200, H - 210, 28, 36, 0, 0, 7); g.fill();     // la lanterna
+            g.fillStyle = 'rgba(255,220,140,.6)'; g.beginPath(); g.arc(W / 2 + 200, H - 210, 18, 0, 7); g.fill();
+        } else if (p.kind === 'market') {
+            cStone(g, 0, eave, W, H - eave, r, [196, 176, 140], 30);
+            // il tendone a strisce sotto il tetto
+            g.save(); g.beginPath(); g.moveTo(0, eave); g.lineTo(W / 2, 0); g.lineTo(W, eave); g.closePath(); g.clip(); cTiles(g, 0, 0, W, eave); g.restore();
+            for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#f2ead8' : '#b8322a'; g.beginPath(); g.moveTo(i * W / 12, eave); g.lineTo((i + 1) * W / 12, eave); g.lineTo((i + 1) * W / 12, eave + 70); g.arc((i + 0.5) * W / 12, eave + 70, W / 24, 0, Math.PI); g.fill(); }
+            // tre arcate aperte con le merci
+            for (let a = 0; a < 3; a++) {
+                const ax = 30 + a * (W - 60) / 3, aw = (W - 60) / 3 - 30, top = eave + 140;
+                g.fillStyle = '#2a1e14'; g.beginPath(); g.moveTo(ax, H); g.lineTo(ax, top + aw / 2); g.arc(ax + aw / 2, top + aw / 2, aw / 2, Math.PI, 0); g.lineTo(ax + aw, H); g.fill();
+                g.fillStyle = '#8a5a2a'; g.fillRect(ax + 10, H - 70, aw - 20, 70);                                       // il banco
+                const goods = ['#d84a2a', '#e8b030', '#6aa040', '#a05ac0'];
+                for (let i = 0; i < 6; i++) { g.fillStyle = goods[(a + i) % 4]; g.beginPath(); g.arc(ax + 26 + i * (aw - 40) / 5, H - 80, 14, 0, 7); g.fill(); }
+            }
+            sign(W / 2 - 160, eave + 76, 320, 66, '#e8d8a8', '#3a2410');
+        } else {         // la sala di gilda: pietra, il portale, lo stendardo del colore del quartiere
+            gable(true);
+            g.fillStyle = '#cfc6b4'; g.beginPath(); g.moveTo(60, eave); g.lineTo(W / 2, 60); g.lineTo(W - 60, eave); g.fill();
+            cStone(g, 0, eave, W, H - eave, r, [186, 180, 168], 32);
+            for (const cx of [50, W - 90]) { g.fillStyle = '#e4ddcc'; g.fillRect(cx, eave + 10, 40, H - eave - 10); }          // le colonne
+            const col = p.color || '#7a5a20';
+            for (const bx of [130, W - 230]) {                                                                        // gli stendardi
+                g.fillStyle = col; g.beginPath(); g.moveTo(bx, eave + 40); g.lineTo(bx + 100, eave + 40); g.lineTo(bx + 100, eave + 330); g.lineTo(bx + 50, eave + 290); g.lineTo(bx, eave + 330); g.fill();
+                g.fillStyle = 'rgba(255,230,150,.85)'; g.beginPath(); g.arc(bx + 50, eave + 150, 26, 0, 7); g.fill();
+            }
+            g.fillStyle = col; g.beginPath(); g.arc(W / 2, eave - 150, 56, 0, 7); g.fill();                              // il rosone del colore della gilda
+            g.strokeStyle = '#8a7a5a'; g.lineWidth = 6; g.beginPath(); g.arc(W / 2, eave - 150, 56, 0, 7); g.stroke();
+            cDoor(g, W / 2 - 95, H - 330, 190, 330, '#5a3820');
+            sign(W / 2 - 190, eave + 30, 380, 86, '#f2ead8', '#2a1a0a');
+        }
+        g0.restore();
+    });
+}
+
+// la bacheca: due pali, la tavola con i fogli e il tettuccio, rivolta verso chi arriva
+function cityBoard(g, p) {
+    const F = cityFrame(p.x, p.y, p.face, 1), P = F.P;
+    const post = cityTex('cityW:post', () => cityCanvasTex(64, 64, (gg, w, hh) => { gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, hh); }, true));
+    const bk = cityTex('cityP:board', () => cityCanvasTex(512, 384, (gg, w, h) => {
+        gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#7a5230'; gg.fillRect(14, 14, w - 28, h - 28);
+        const rr = rng(77);
+        for (let i = 0; i < 7; i++) {                         // i fogli inchiodati, un po' storti
+            const x = 30 + (i % 4) * 118 + rr() * 10, y = 90 + Math.floor(i / 4) * 140 + rr() * 10;
+            gg.save(); gg.translate(x + 50, y + 60); gg.rotate((rr() - .5) * .16); gg.fillStyle = '#efe4c4'; gg.fillRect(-50, -60, 100, 120);
+            gg.fillStyle = 'rgba(60,40,20,.55)'; for (let l = 0; l < 7; l++) gg.fillRect(-38, -44 + l * 14, 60 + rr() * 16, 4);
+            gg.fillStyle = '#8a1a10'; gg.beginPath(); gg.arc(0, -52, 5, 0, 7); gg.fill(); gg.restore();
+        }
+        gg.fillStyle = '#e8d8a8'; gg.fillRect(110, 22, w - 220, 54); cityText(gg, p.sign || '', w / 2, 50, w - 250, 36, '#3a2410');
+    }));
+    for (const u of [0.1, 0.84]) quad(g(post), P(u, 0.4, 0), P(u + 0.06, 0.4, 0), P(u + 0.06, 0.4, 1.75), P(u, 0.4, 1.75), F.out);
+    quad(g(bk), P(0.04, 0.36, 0.62), P(0.96, 0.36, 0.62), P(0.96, 0.36, 1.6), P(0.04, 0.36, 1.6), F.out);
+    quad(g(post), P(0.96, 0.44, 0.62), P(0.04, 0.44, 0.62), P(0.04, 0.44, 1.6), P(0.96, 0.44, 1.6), negV(F.out));
+    const rk = cityTex('cityR:roof_cottage', () => paintRoof('Cottage'));
+    quad(g(rk), P(-0.02, 0.18, 1.72), P(1.02, 0.18, 1.72), P(1.02, 0.5, 1.86), P(-0.02, 0.5, 1.86), [0, 1, 0], 1, 0.4);
+    quad(g(rk), P(1.02, 0.66, 1.72), P(-0.02, 0.66, 1.72), P(-0.02, 0.5, 1.86), P(1.02, 0.5, 1.86), [0, 1, 0], 1, 0.4);
+}
+
+// la statua: il piedistallo di pietra con la targa e l'eroe di bronzo (un'immagine rivolta verso chi guarda)
+function cityStatue(g, p) {
+    const st = cityTex('cityS:arch', () => cityCanvasTex(256, 256, (gg, w, h) => cStone(gg, 0, 0, w, h, rng(8), [150, 142, 128], 28), true));
+    const cx = p.x + 0.5, cz = p.y + 0.5;
+    box(g(st), cx, cz, 0.42, 0.42, 0, 0.18, 0, 1);
+    box(g(st), cx, cz, 0.32, 0.32, 0.18, 0.95, 0, 1);
+    box(g(st), cx, cz, 0.38, 0.38, 0.95, 1.05, 0, 1);
+    const F = cityFrame(p.x, p.y, p.face, 1), P = F.P;
+    const pk = cityTex('cityP:statueplate', () => cityCanvasTex(256, 96, (gg, w, h) => { gg.fillStyle = '#8a6a2a'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#d8b860'; gg.fillRect(6, 6, w - 12, h - 12); cityText(gg, p.sign || '', w / 2, h / 2 + 2, w - 30, 40, '#3a2410'); }));
+    quad(g(pk), P(0.26, 0.17, 0.45), P(0.74, 0.17, 0.45), P(0.74, 0.17, 0.72), P(0.26, 0.17, 0.72), F.out);
+    if (!cityStatueUrl) cityStatueUrl = paintStatueFigure();
+    const fs = { x: p.x, y: p.y, tex: null, w: 0.9, h: 1.6, lift: 1.05, dx: 0, dz: 0, flash: 0, glow: 0.62 };
+    loadSprite(fs, cityStatueUrl);
+    propSprites.push(fs);
+}
+let cityStatueUrl = null;
+// l'eroe di bronzo: una sagoma disegnata (spada alzata, scudo, mantello), finche' non c'e' l'immagine dell'utente
+function paintStatueFigure() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 448;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(40, 0, 220, 0); gr.addColorStop(0, '#3e5a48'); gr.addColorStop(0.5, '#7a9a7a'); gr.addColorStop(1, '#2e4636');
+    g.fillStyle = gr; g.strokeStyle = '#1e2e24'; g.lineWidth = 4;
+    const shape = (f) => { g.beginPath(); f(); g.fill(); g.stroke(); };
+    shape(() => { g.moveTo(80, 170); g.lineTo(176, 170); g.lineTo(200, 440); g.lineTo(56, 440); g.closePath(); });          // il mantello
+    shape(() => { g.moveTo(96, 160); g.lineTo(160, 160); g.lineTo(168, 300); g.lineTo(88, 300); g.closePath(); });          // il corpo
+    shape(() => { g.rect(92, 300, 30, 140); }); shape(() => { g.rect(134, 300, 30, 140); });                               // le gambe
+    shape(() => { g.arc(128, 128, 30, 0, 7); });                                                                            // la testa
+    shape(() => { g.moveTo(160, 175); g.lineTo(200, 120); g.lineTo(212, 128); g.lineTo(172, 190); g.closePath(); });       // il braccio alzato
+    shape(() => { g.moveTo(203, 124); g.lineTo(226, 10); g.lineTo(236, 12); g.lineTo(213, 126); g.closePath(); });         // la spada
+    shape(() => { g.rect(194, 118, 30, 10); });
+    shape(() => { g.ellipse(84, 230, 34, 46, 0, 0, 7); });                                                                  // lo scudo
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(104, 170, 10, 120);
+    return c.toDataURL('image/png');
 }
