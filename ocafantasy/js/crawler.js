@@ -45,7 +45,7 @@ const BIG_W = 1.2;                                                     // (1.115
 
 // (1.114.0) decor: per la proprieta' dell'eroe, una riga per riga della pianta ('0' + 1 all'aperto, + 2 il baule del cuore);
 // furniture: il campionario dei mobili [{ m: segno, e: emoji, img, w, flat, glow, tint, o: all'aperto }]
-export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList, theme, decor, furniture) {
+export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemList, theme, decor, furniture, city) {
     dispose();
     canvas = canvasEl; dotnet = dotnetRef;
     gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
@@ -83,6 +83,9 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     textures.ground = makeTexture(th.ground || paintGrass); textures.sky = makeTexture(paintSky);
     textures.outWall = makeTexture(th.outWall || paintTreeLine); textures.wallOut = textures.wall;
     textures.heartChest = chestTexture();
+    // (1.124.0) la citta' degli eroi: le case dei lotti, la fontana, le porte (city = HeroCityWalk dal Core)
+    cityNow = th.city ? (city || {}) : null;
+    if (th.groundImg) loadWallImage(th.groundImg, null, 'ground');
     FURN = {};
     for (const f of furniture || []) {
         FURN[f.m] = f;
@@ -204,6 +207,7 @@ export function dispose() {
     if (onKey) window.removeEventListener('keydown', onKey);
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = []; haltUntil = 0;
+    cityNow = null;
     gl = null; canvas = null; meshes = []; sprites = []; propSprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
@@ -251,6 +255,7 @@ function flushPending() {
 function apply(r) {
     if (!r || !gl) return;
     flushPending();
+    if (r.newLevel && cityNow) return;            // (1.124.0) fra piazza e quartiere la vista riparte (StartView) con le case nuove
     if (r.newLevel) loadLevel(r.rows, r.creatures, r.items, r.decor);
     else {
         const delayed = r.creatures && r.fxDelay > 0;
@@ -350,7 +355,9 @@ function setLevel(rows) {
     propSprites = [];
     const H = rows.length, W = rows[0].length;
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W) ? '#' : rows[y][x];
-    const solid = c => '#KkNhwWvVsSqX<>'.includes(c);   // (1.115.18) le scale sono un vano nel muro
+    const solid = cityNow ? (c => '#KkNhwWvVsSqX'.includes(c))      // (1.124.0) in citta' le porte (< >) sono passaggi
+                          : (c => '#KkNhwWvVsSqX<>'.includes(c));   // (1.115.18) le scale sono un vano nel muro
+    const covered = cityCovered();
     const deco = (x, y) => decorNow && y >= 0 && y < decorNow.length && x >= 0 && x < decorNow[y].length ? decorNow[y].charCodeAt(x) - 48 : 0;
     const out = (x, y) => (deco(x, y) & 1) === 1;
     const inside = (x, y) => !solid(at(x, y)) && !out(x, y);
@@ -373,6 +380,7 @@ function setLevel(rows) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const c = at(x, y);
         if (solid(c)) {
+            if (covered.has(x + ',' + y)) continue;                  // (1.124.0) un lotto o la fontana: li disegna buildCity
             // una faccia per ogni lato che da' su una casella aperta (le leve da ogni lato aperto; (1.115.13) le nicchie col lato scritto nel livello solo da quello)
             // (1.114.0) verso una casella all'aperto: alta il doppio, alberi (o siepe...) oppure la facciata della casa
             // (1.115.8) le bocche di una trappola a parete solo sul lato che da' sul passaggio della trappola (fra le due bocche):
@@ -391,8 +399,9 @@ function setLevel(rows) {
             continue;
         }
         const o = out(x, y);
-        quad(g(floorTex[c] || (o ? 'ground' : 'floor')), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
-        if (o) quad(g('sky'), [x, OUT_H, y], [x + 1, OUT_H, y], [x + 1, OUT_H, y + 1], [x, OUT_H, y + 1]);
+        quad(g(cityNow && (c === '<' || c === '>') ? 'ground' : floorTex[c] || (o ? 'ground' : 'floor')), [x, 0, y + 1], [x + 1, 0, y + 1], [x + 1, 0, y], [x, 0, y]);
+        if (o && cityNow) { /* in citta' il cielo e' lo sfondo */ }
+        else if (o) quad(g('sky'), [x, OUT_H, y], [x + 1, OUT_H, y], [x + 1, OUT_H, y + 1], [x, OUT_H, y + 1]);
         else {
             quad(g('ceil'), [x, 1, y], [x + 1, 1, y], [x + 1, 1, y + 1], [x, 1, y + 1]);
             // (1.114.0) sopra la porta di casa, vista da fuori: la facciata fra l'architrave e il cielo
@@ -419,14 +428,16 @@ function setLevel(rows) {
         else if ('BCIRAbeufyc'.includes(c)) buildProp(c, x, y, g);
         else if (FURN[c]) placeFurniture(FURN[c], x, y, g, o);
     }
+    buildCity(g);
     for (const m of meshes) gl.deleteBuffer(m.buf);
     meshes = Object.entries(groups).map(([k, v]) => {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
         const furn = k.startsWith('furn:') ? FURN[k.slice(5)] : null;
-        const daylight = { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 }[k];     // (1.114.0) all'aperto: luce del giorno, senza tremolio
-        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
+        const daylight = (cityNow ? { ground: 0.74, outWall: 0.55 } : { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 })[k]     // (1.114.0) all'aperto: luce del giorno, senza tremolio; (1.124.0) in citta' piena luce
+            || (k.startsWith('city') ? CITY_GLOW[k.slice(0, 5)] || 0.5 : 0);                    // (1.124.0) le case della citta'
+        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn || k.startsWith('cityF:') || k.startsWith('cityG:') ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
                  glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' || k === 'wallGas' || k === 'trapFire' || k === 'wallTrap' ? 0.3 : k === 'wall' ? themeGlow : 0) };
     });
 }
@@ -726,7 +737,7 @@ function frame(now) {
         ? Math.sin(Math.min(1, (now - anim.t0) / anim.dur) * Math.PI) * 0.025 : 0;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0, 0, 0, 1);
+    if (cityNow) gl.clearColor(CITY_SKY[0], CITY_SKY[1], CITY_SKY[2], 1); else gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
@@ -1217,6 +1228,9 @@ const THEMES = {
              trapImg: 'assets/CrawlerImages/floor_sewer_gas.webp', trapSpentImg: 'assets/CrawlerImages/floor_sewer_gas.webp' },
     library: { wall: paintWallShelves, floor: paintFloorBoards, ceil: paintCeilBeams },
     // (1.115.14) i livelli infuocati (lago, cuore): la pietra con le crepe di lava dell'utente (HRVulcanoWall, HRVulcanoFloor)
+    // (1.124.0) la citta' degli eroi: le vie di sanpietrini (HRStradaSanPietrino) e la piazza lastricata (HRPiazzaFloor)
+    herocity: { ground: paintFloorCobbles, groundImg: 'assets/CrawlerImages/floor_street.webp', outWall: paintCityWall, city: true },
+    herocityplaza: { ground: paintFloorCobbles, groundImg: 'assets/CrawlerImages/floor_plaza.webp', outWall: paintCityWall, city: true },
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3,
                wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp',
                ceilImg: 'assets/CrawlerImages/floor_volcano.webp',   // (1.115.20) il soffitto: le stesse lastre del pavimento
@@ -1822,4 +1836,340 @@ function paintStraw(g, rnd) {
         g.strokeStyle = shade(212, 178, 92, 0.6 + rnd() * 0.45);
         g.beginPath(); g.moveTo(cx - Math.cos(a) * l, cy - Math.sin(a) * l); g.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); g.stroke();
     }
+}
+
+// ==================================================================================================
+// LA CITTA' DEGLI EROI (1.124.0, fase 4): la piazza e i quartieri come livelli all'aperto (HeroCityWalk nel Core).
+// I lotti sono muri per il motore: qui al loro posto si disegna la casa del tipo del proprietario (casetta, caverna,
+// torre, chiesa, sotterraneo) nel suo stato (malandata, sistemata, bella): una FACCIATA intera rivolta alla via (con il
+// tetto ritagliato sul cielo), i FIANCHI e il TETTO di un materiale che si ripete. Finche' non arrivano le immagini
+// dell'utente (CITY_IMG) tutto e' disegnato qui. La targa col nome sta su un paletto all'angolo del lotto.
+// ==================================================================================================
+let cityNow = null;          // { lots, gates, fountain } del livello corrente; null = non e' la citta'
+const CITY_SKY = [0.55, 0.7, 0.88];
+// Le immagini definitive dell'utente, quando arrivano: 'facade_cottage_2' -> url (stessi nomi delle chiavi qui sotto)
+const CITY_IMG = {};
+// Le misure di ogni tipo di casa nel lotto (3x3): la facciata (larga fw, alta fh, da fu a sinistra), il corpo
+// (profondo dep, muri alti wh), il tetto (alto rh sopra i muri; 0 = piatto)
+const CITY_KIND = {
+    Cottage:    { fu: 0,   fw: 3, fh: 2.5, dep: 2.6, wh: 1.6, rh: 0.9 },
+    Chapel:     { fu: 0,   fw: 3, fh: 3.4, dep: 2.8, wh: 2.0, rh: 1.0 },
+    Tower:      { fu: 0.5, fw: 2, fh: 4.6, dep: 2.0, wh: 4.4, rh: 0 },
+    Cave:       { fu: 0,   fw: 3, fh: 2.2, dep: 2.6, wh: 1.8, rh: 0 },
+    Undercroft: { fu: 0.5, fw: 2, fh: 1.5, dep: 1.6, wh: 1.3, rh: 0 }
+};
+const CITY_GLOW = { cityF: 0.66, cityS: 0.5, cityR: 0.56, cityP: 0.7, cityG: 0.62, cityV: 0.8, cityW: 0.5, cityL: 0.42 };
+
+function cityCanvasTex(w, h, paint, repeat) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    paint(c.getContext('2d'), w, h);
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const wr = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wr);
+    return t;
+}
+// una texture della citta' (creata la prima volta che serve; se c'e' l'immagine dell'utente la sostituisce)
+function cityTex(key, make) {
+    if (!textures[key]) {
+        textures[key] = make();
+        const img = CITY_IMG[key.slice(key.indexOf(':') + 1)];
+        if (img) cityLoadImage(img, key);
+    }
+    return key;
+}
+
+// l'immagine dell'utente nella texture (1024 px, le facciate alte e strette restano nitide); i fianchi e i tetti si ripetono
+function cityLoadImage(url, key) {
+    const target = textures[key], img = new Image();
+    img.onload = () => {
+        if (!gl || textures[key] !== target) return;
+        const c = document.createElement('canvas');
+        c.width = c.height = 1024;
+        c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+        gl.bindTexture(gl.TEXTURE_2D, target);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+    };
+    img.src = assetUrl(url);
+}
+
+// ---- i segnaposto disegnati ----
+function cPlaster(g, x, y, w, h, r, col = '#d8c9a8') {
+    g.fillStyle = col; g.fillRect(x, y, w, h);
+    for (let i = 0; i < w * h / 60; i++) { g.fillStyle = `rgba(${r() < .5 ? '90,70,40' : '255,250,230'},${r() * .12})`; g.fillRect(x + r() * w, y + r() * h, 2 + r() * 5, 2 + r() * 5); }
+}
+function cStone(g, x, y, w, h, r, base = [120, 116, 108], bh = 28) {
+    g.fillStyle = '#3a3630'; g.fillRect(x, y, w, h);
+    for (let row = 0; row * bh < h; row++) {
+        const off = row % 2 ? 26 : 0;
+        for (let bx = -52; bx < w; bx += 52) {
+            const k = .75 + r() * .3; g.fillStyle = `rgb(${base[0] * k | 0},${base[1] * k | 0},${base[2] * k | 0})`;
+            g.fillRect(x + bx + off + 2, y + row * bh + 2, 48, bh - 4);
+        }
+    }
+}
+function cRock(g, x, y, w, h, r) {
+    g.fillStyle = '#5a5248'; g.fillRect(x, y, w, h);
+    for (let i = 0; i < w * h / 900; i++) {
+        const k = .6 + r() * .5; g.fillStyle = `rgb(${110 * k | 0},${100 * k | 0},${88 * k | 0})`;
+        g.beginPath(); g.ellipse(x + r() * w, y + r() * h, 14 + r() * 30, 10 + r() * 22, r() * 3, 0, 7); g.fill();
+    }
+    g.fillStyle = 'rgba(60,90,40,.35)'; for (let i = 0; i < w / 6; i++) g.fillRect(x + r() * w, y + r() * h, 6, 3);
+}
+function cWindow(g, x, y, w, h, frame = '#5a3a1e', lit = 0.25) {
+    g.fillStyle = frame; g.fillRect(x - 6, y - 6, w + 12, h + 12);
+    g.fillStyle = '#26384a'; g.fillRect(x, y, w, h);
+    g.fillStyle = `rgba(255,220,140,${lit})`; g.fillRect(x + 4, y + 4, w / 2 - 6, h / 2 - 6);
+    g.fillStyle = frame; g.fillRect(x + w / 2 - 3, y, 6, h); g.fillRect(x, y + h / 2 - 3, w, 6);
+}
+function cDoor(g, x, y, w, h, wood = '#7a4f28') {
+    g.fillStyle = '#4a2e16'; g.beginPath(); g.moveTo(x - 8, y + h); g.lineTo(x - 8, y + w / 2); g.arc(x + w / 2, y + w / 2, w / 2 + 8, Math.PI, 0); g.lineTo(x + w + 8, y + h); g.fill();
+    g.fillStyle = wood; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + w / 2); g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); g.lineTo(x + w, y + h); g.fill();
+    g.strokeStyle = '#4a2e16'; g.lineWidth = 3; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + i * w / 4, y + 10); g.lineTo(x + i * w / 4, y + h); g.stroke(); }
+    g.fillStyle = '#d8b040'; g.beginPath(); g.arc(x + w * .78, y + h * .58, 5, 0, 7); g.fill();
+}
+function cTiles(g, x, y, w, h, slate) {
+    g.fillStyle = slate ? '#2e3238' : '#5a2418'; g.fillRect(x, y, w, h);
+    for (let row = 0; row * 18 < h; row++) for (let bx = (row % 2) * -14; bx < w; bx += 28) {
+        g.fillStyle = slate ? `rgb(${70 + (row * 37 + bx) % 30},${76 + (bx * 7) % 20},${86 + (row * 13) % 20})` : `rgb(${150 + (row * 37 + bx) % 40},${62 + (bx * 7) % 20},40)`;
+        if (slate) g.fillRect(x + bx + 2, y + row * 18 + 2, 24, 15);
+        else { g.beginPath(); g.ellipse(x + bx + 14, y + row * 18 + 12, 13, 10, 0, 0, Math.PI); g.fill(); }
+    }
+}
+// lo stato della casa sopra il disegno: malandata = sporco, crepe e ragnatele; bella = fiori e luce calda
+function cCondition(g, w, h, cond, r) {
+    if (cond === 0) {
+        g.fillStyle = 'rgba(40,30,20,.28)'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = 'rgba(20,14,8,.7)'; g.lineWidth = 3;
+        for (let i = 0; i < 7; i++) { let x = r() * w, y = h * (.3 + r() * .6); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - .5) * 60; y -= 20 + r() * 30; g.lineTo(x, y); } g.stroke(); }
+        g.fillStyle = 'rgba(60,80,30,.45)'; for (let i = 0; i < 40; i++) g.fillRect(r() * w, h - r() * 90, 8 + r() * 16, 4 + r() * 10);
+    } else if (cond === 2) {
+        g.fillStyle = 'rgba(255,230,170,.10)'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26; i++) {
+            const x = r() * w, y = h - 10 - r() * 40;
+            g.fillStyle = '#3a6a2a'; g.fillRect(x - 2, y, 4, 14);
+            g.fillStyle = ['#c04060', '#e0c040', '#d070c0', '#f08040'][i % 4]; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill();
+        }
+    }
+}
+// La facciata intera di un tipo nel suo stato: un'immagine larga fw x alta fh (256 px per casella), il cielo trasparente.
+function paintFacade(kind, cond) {
+    const k = CITY_KIND[kind], W = k.fw * 256, H = k.fh * 256;
+    return cityCanvasTex(512, 512, (g0) => {
+        g0.save(); g0.scale(512 / W, 512 / H);
+        const g = g0, r = rng(kind.length * 131 + cond * 17), lit = cond === 0 ? 0.05 : cond === 2 ? 0.45 : 0.25;
+        if (kind === 'Cottage') {
+            const eave = H - k.wh * 256;
+            g.save(); g.beginPath(); g.moveTo(0, eave); g.lineTo(W / 2, 0); g.lineTo(W, eave); g.closePath(); g.clip(); cTiles(g, 0, 0, W, eave); g.restore();
+            g.fillStyle = '#d8c9a8'; g.beginPath(); g.moveTo(60, eave); g.lineTo(W / 2, 40); g.lineTo(W - 60, eave); g.fill();
+            cWindow(g, W / 2 - 40, eave - 150, 80, 80, '#5a3a1e', lit);
+            cPlaster(g, 0, eave, W, H - eave, r);
+            g.fillStyle = '#5a3a1e'; for (const bx of [0, W / 3 - 8, 2 * W / 3 - 8, W - 16]) g.fillRect(bx, eave, 16, H - eave);
+            g.fillRect(0, eave, W, 14); g.fillRect(0, eave + 190, W, 12);
+            for (const [wx, wy] of [[70, 60], [W - 170, 60], [70, 250], [W - 170, 250]]) cWindow(g, wx, eave + wy, 100, 100, '#5a3a1e', lit);
+            cDoor(g, W / 2 - 70, H - 250, 140, 250);
+        } else if (kind === 'Chapel') {
+            const eave = H - k.wh * 256, ridge = eave - k.rh * 256;
+            g.save(); g.beginPath(); g.moveTo(0, eave); g.lineTo(W / 2, ridge); g.lineTo(W, eave); g.closePath(); g.clip(); cTiles(g, 0, 0, W, eave, true); g.restore();
+            g.fillStyle = '#cfc6b4'; g.beginPath(); g.moveTo(50, eave); g.lineTo(W / 2, ridge + 40); g.lineTo(W - 50, eave); g.fill();
+            cStone(g, W / 2 - 60, 0, 120, ridge + 60, r, [200, 194, 180]);          // il campanile sul timpano
+            g.fillStyle = '#2a2420'; g.beginPath(); g.moveTo(W / 2 - 30, ridge + 40); g.lineTo(W / 2 - 30, 60); g.arc(W / 2, 60, 30, Math.PI, 0); g.lineTo(W / 2 + 30, ridge + 40); g.fill();
+            g.fillStyle = '#c8a040'; g.beginPath(); g.arc(W / 2, 110, 18, 0, 7); g.fill();
+            cStone(g, 0, eave, W, H - eave, r, [200, 194, 180], 32);
+            g.fillStyle = '#26384a'; g.beginPath(); g.arc(W / 2, eave + 110, 60, 0, 7); g.fill();     // il rosone
+            g.strokeStyle = '#8a7a5a'; g.lineWidth = 6; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(W / 2, eave + 110); g.lineTo(W / 2 + Math.cos(a) * 60, eave + 110 + Math.sin(a) * 60); g.stroke(); }
+            g.fillStyle = `rgba(255,200,120,${lit})`; g.beginPath(); g.arc(W / 2, eave + 110, 52, 0, 7); g.fill();
+            for (const wx of [90, W - 150]) { g.fillStyle = '#26384a'; g.beginPath(); g.moveTo(wx, eave + 360); g.lineTo(wx, eave + 220); g.arc(wx + 30, eave + 220, 30, Math.PI, 0); g.lineTo(wx + 60, eave + 360); g.fill(); }
+            cDoor(g, W / 2 - 80, H - 270, 160, 270, '#6a3f22');
+        } else if (kind === 'Tower') {
+            cStone(g, 0, 60, W, H - 60, r, [110, 104, 128]);
+            for (let bx = 0; bx < W; bx += 64) { g.fillStyle = '#6e6880'; g.fillRect(bx + 4, 0, 40, 64); }
+            g.fillStyle = '#4a4460'; g.fillRect(0, 60, W, 16);
+            for (const y of [180, 420, 660]) { g.fillStyle = '#20182e'; g.beginPath(); g.moveTo(W / 2 - 30, y + 110); g.lineTo(W / 2 - 30, y + 30); g.arc(W / 2, y + 30, 30, Math.PI, 0); g.lineTo(W / 2 + 30, y + 110); g.fill(); g.fillStyle = `rgba(160,120,255,${lit + .1})`; g.fillRect(W / 2 - 22, y + 30, 44, 76); }
+            g.fillStyle = '#d8c060'; g.font = '40px serif'; g.textAlign = 'center'; g.fillText('\u2605', W / 2, 140);
+            cDoor(g, W / 2 - 70, H - 270, 140, 270, '#4a3a60');
+        } else if (kind === 'Cave') {
+            g.save(); g.beginPath(); g.moveTo(0, H); g.lineTo(0, 120); g.quadraticCurveTo(W * .2, 0, W * .5, 30); g.quadraticCurveTo(W * .8, 0, W, 140); g.lineTo(W, H); g.closePath(); g.clip();
+            cRock(g, 0, 0, W, H, r); g.restore();
+            g.fillStyle = '#120e0a'; g.beginPath(); g.moveTo(W / 2 - 110, H); g.lineTo(W / 2 - 110, H - 200); g.quadraticCurveTo(W / 2, H - 380, W / 2 + 110, H - 200); g.lineTo(W / 2 + 110, H); g.fill();
+            g.fillStyle = `rgba(255,170,80,${lit * .8})`; g.beginPath(); g.arc(W / 2, H - 120, 40, 0, 7); g.fill();
+            g.fillStyle = '#6b4a2a'; g.fillRect(W / 2 - 150, H - 230, 12, 230); g.fillRect(W / 2 + 138, H - 230, 12, 230);
+            g.fillStyle = '#3a6a2a'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc(r() * W, 40 + r() * 140, 12 + r() * 14, 0, 7); g.fill(); }
+        } else {           // Undercroft: l'ingresso del sotterraneo, una grata ad arco in un muretto
+            cStone(g, 0, 40, W, H - 40, r, [100, 98, 94], 26);
+            g.fillStyle = '#5a5650'; g.fillRect(0, 20, W, 30);
+            g.fillStyle = '#0c0a08'; g.beginPath(); g.moveTo(W / 2 - 100, H); g.lineTo(W / 2 - 100, H - 170); g.arc(W / 2, H - 170, 100, Math.PI, 0); g.lineTo(W / 2 + 100, H); g.fill();
+            g.fillStyle = '#2a2a2a'; for (let x = W / 2 - 90; x < W / 2 + 95; x += 22) g.fillRect(x, H - 260, 6, 260);
+            g.fillRect(W / 2 - 100, H - 180, 200, 8); g.fillRect(W / 2 - 100, H - 80, 200, 8);
+            g.fillStyle = '#c8a040'; g.fillRect(W / 2 + 60, H - 140, 16, 20);
+        }
+        cCondition(g, W, H, cond, r);
+        g0.restore();
+    });
+}
+function paintSide(kind) {
+    return cityCanvasTex(256, 256, (g, w, h) => {
+        const r = rng(kind.length * 977);
+        if (kind === 'Cottage') { cPlaster(g, 0, 0, w, h, r); g.fillStyle = '#5a3a1e'; g.fillRect(0, 0, 14, h); g.fillRect(0, 0, w, 12); g.fillRect(0, 128, w, 10); }
+        else if (kind === 'Chapel') cStone(g, 0, 0, w, h, r, [200, 194, 180], 32);
+        else if (kind === 'Tower') cStone(g, 0, 0, w, h, r, [110, 104, 128]);
+        else if (kind === 'Cave') cRock(g, 0, 0, w, h, r);
+        else cStone(g, 0, 0, w, h, r, [100, 98, 94], 26);
+    }, true);
+}
+function paintRoof(kind) { return cityCanvasTex(256, 256, (g, w, h) => cTiles(g, 0, 0, w, h, kind === 'Chapel'), true); }
+function paintCityWall(g, rnd) {          // il muro di cinta della citta' (bordo dei livelli e spazi fra i lotti)
+    g.fillStyle = '#4a463e'; g.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 8; row++) { const off = row % 2 ? 12 : 0; for (let bx = -24; bx < 128; bx += 24) { g.fillStyle = shade(140, 132, 118, 0.7 + rnd() * 0.3); g.fillRect(bx + off + 1, row * 16 + 1, 22, 14); } }
+    g.fillStyle = 'rgba(50,90,40,.55)'; for (let i = 0; i < 60; i++) g.fillRect(rnd() * 128, rnd() * 50, 4 + rnd() * 6, 3 + rnd() * 5);
+}
+function paintLawn(g, w, h) { const r = rng(21); g.fillStyle = '#4a6a2c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${r() < .5 ? '30,50,10' : '140,170,70'},.5)`; g.fillRect(r() * w, r() * h, 2, 5); } }
+function cityText(g, text, x, y, maxW, px, color) {
+    g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = px; do { g.font = `bold ${size}px Georgia, serif`; size -= 2; } while (g.measureText(text).width > maxW && size > 10);
+    g.fillText(text, x, y);
+}
+function paintPlate(name, mine) {
+    return cityCanvasTex(256, 64, (g, w, h) => {
+        g.fillStyle = '#6b4a2a'; g.fillRect(0, 0, w, h);
+        g.fillStyle = mine ? '#f0d878' : '#e8d8a8'; g.fillRect(5, 5, w - 10, h - 10);
+        if (mine) { g.strokeStyle = '#b08820'; g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18); }
+        cityText(g, name, w / 2, h / 2 + 1, w - 24, 30, '#3a2410');
+    });
+}
+function paintVeil(label, color) {        // dietro le porte della piazza: la luce della via e il nome di dove si va
+    return cityCanvasTex(256, 512, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#cfe0f0'); gr.addColorStop(1, '#f4ead0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        g.fillStyle = color; g.fillRect(0, 20, w, 110);
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 126, w, 6);
+        const words = label.split(' '); const mid = Math.ceil(words.length / 2);
+        cityText(g, words.slice(0, mid).join(' '), w / 2, 55, w - 20, 34, '#fff');
+        cityText(g, words.slice(mid).join(' '), w / 2, 100, w - 20, 34, '#fff');
+    });
+}
+
+// Un sistema di riferimento del lotto: u lungo la facciata (da sinistra, guardandola dalla via), v verso l'interno, h in alto.
+function cityFrame(x, y, face) {
+    let o, U, D;
+    if (face === 0) { o = [x + 3, y]; U = [-1, 0]; D = [0, 1]; }          // facciata a nord
+    else if (face === 2) { o = [x, y + 3]; U = [1, 0]; D = [0, -1]; }     // a sud
+    else if (face === 1) { o = [x + 3, y + 3]; U = [0, -1]; D = [-1, 0]; } // a est
+    else { o = [x, y]; U = [0, 1]; D = [1, 0]; }                          // a ovest
+    const P = (u, v, h) => [o[0] + U[0] * u + D[0] * v, h, o[1] + U[1] * u + D[1] * v];
+    return { P, out: [-D[0], 0, -D[1]], U: [U[0], 0, U[1]], D: [D[0], 0, D[1]] };
+}
+function cTri(out, a, b, c, ua, ub, uc, n = NO_NORMAL) { vtx(out, a, ua[0], ua[1], n); vtx(out, b, ub[0], ub[1], n); vtx(out, c, uc[0], uc[1], n); }
+const negV = v => [-v[0], -v[1], -v[2]];
+
+// Le caselle coperte dai lotti e dalla fontana: per il motore sono muri, qui non si disegnano come muri.
+function cityCovered() {
+    const set = new Set();
+    if (!cityNow) return set;
+    for (const l of cityNow.lots || []) for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) set.add((l.x + dx) + ',' + (l.y + dy));
+    if (cityNow.fountain) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) set.add((cityNow.fountain.x + dx) + ',' + (cityNow.fountain.y + dy));
+    return set;
+}
+
+function buildCity(g) {
+    if (!cityNow) return;
+    const lawn = cityTex('cityL:lawn', () => cityCanvasTex(256, 256, paintLawn, true));
+    for (const l of cityNow.lots || []) {
+        // il prato del lotto
+        quad(g(lawn), [l.x, 0.003, l.y + 3], [l.x + 3, 0.003, l.y + 3], [l.x + 3, 0.003, l.y], [l.x, 0.003, l.y], NO_NORMAL, 3, 3);
+        const F = cityFrame(l.x, l.y, l.face), P = F.P;
+        const k = l.site && CITY_KIND[l.site];
+        if (!k) { cityFreeLot(g, l, F); continue; }
+        const fk = cityTex(`cityF:facade_${l.site.toLowerCase()}_${l.cond}`, () => paintFacade(l.site, l.cond));
+        const sk = cityTex(`cityS:side_${l.site.toLowerCase()}`, () => paintSide(l.site));
+        const u0 = k.fu, u1 = k.fu + k.fw, d = k.dep, h = k.wh;
+        // la facciata (un filo davanti al corpo)
+        quad(g(fk), P(u0, -0.01, 0), P(u1, -0.01, 0), P(u1, -0.01, k.fh), P(u0, -0.01, k.fh), F.out);
+        // i fianchi e il retro
+        quad(g(sk), P(u0, d, 0), P(u0, 0, 0), P(u0, 0, h), P(u0, d, h), negV(F.U), d, h);
+        quad(g(sk), P(u1, 0, 0), P(u1, d, 0), P(u1, d, h), P(u1, 0, h), F.U, d, h);
+        quad(g(sk), P(u1, d, 0), P(u0, d, 0), P(u0, d, h), P(u1, d, h), F.D, u1 - u0, h);
+        if (k.rh > 0) {
+            const rk = cityTex(`cityR:roof_${l.site.toLowerCase()}`, () => paintRoof(l.site));
+            const um = (u0 + u1) / 2, top = h + k.rh, slope = Math.hypot(um - u0, k.rh);
+            quad(g(rk), P(u0 - 0.08, -0.02, h - 0.05), P(u0 - 0.08, d + 0.08, h - 0.05), P(um, d + 0.08, top), P(um, -0.02, top), [0, 1, 0], d + 0.1, slope);
+            quad(g(rk), P(u1 + 0.08, d + 0.08, h - 0.05), P(u1 + 0.08, -0.02, h - 0.05), P(um, -0.02, top), P(um, d + 0.08, top), [0, 1, 0], d + 0.1, slope);
+            cTri(g(sk), P(u1, d, h), P(u0, d, h), P(um, d, top), [0, 0], [u1 - u0, 0], [(u1 - u0) / 2, k.rh], F.D);
+        } else {
+            quad(g(sk), P(u0, 0, h), P(u1, 0, h), P(u1, d, h), P(u0, d, h), [0, 1, 0], u1 - u0, d);     // il tetto piatto
+        }
+        // la targa col nome su un paletto all'angolo sinistro del lotto, verso la via
+        const pk = `cityP:plate_${l.lot}`;
+        if (!textures[pk]) textures[pk] = paintPlate(l.owner || '', !!l.mine);
+        const post = cityTex('cityW:post', () => cityCanvasTex(64, 64, (gg, w, hh) => { gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, hh); }, true));
+        quad(g(post), P(0.38, -0.12, 0), P(0.44, -0.12, 0), P(0.44, -0.12, 0.62), P(0.38, -0.12, 0.62), F.out);
+        quad(g(pk), P(0.05, -0.14, 0.38), P(0.77, -0.14, 0.38), P(0.77, -0.14, 0.6), P(0.05, -0.14, 0.6), F.out);
+        quad(g(pk), P(0.77, -0.1, 0.38), P(0.05, -0.1, 0.38), P(0.05, -0.1, 0.6), P(0.77, -0.1, 0.6), negV(F.out));
+    }
+    if (cityNow.fountain) {
+        const f = cityNow.fountain;                      // il lastricato sotto la fontana (per il motore sono muri)
+        quad(g('ground'), [f.x - 1, 0, f.y + 2], [f.x + 2, 0, f.y + 2], [f.x + 2, 0, f.y - 1], [f.x - 1, 0, f.y - 1], NO_NORMAL, 3, 3);
+        cityFountain(g, f.x + 0.5, f.y + 0.5);
+    }
+    for (const gt of cityNow.gates || []) cityGate(g, gt);
+}
+
+// Un lotto libero: il muretto con il cancello sulla via e il cartello.
+function cityFreeLot(g, l, F) {
+    const P = F.P;
+    const wk = cityTex('cityW:lowwall', () => cityCanvasTex(256, 64, (gg, w, h) => { cStone(gg, 0, 0, w, h, rng(31), [140, 132, 118], 21); gg.fillStyle = '#8a8478'; gg.fillRect(0, 0, w, 8); }, true));
+    const gk = cityTex('cityG:gate', () => cityCanvasTex(256, 128, (gg, w, h) => { gg.fillStyle = '#222'; for (let x = 12; x < w; x += 24) { gg.fillRect(x, 14, 6, h - 14); gg.beginPath(); gg.moveTo(x - 4, 16); gg.lineTo(x + 3, 0); gg.lineTo(x + 10, 16); gg.fill(); } gg.fillRect(0, 40, w, 6); gg.fillRect(0, h - 30, w, 6); }));
+    const sk = cityTex('cityP:freesign', () => cityCanvasTex(256, 128, (gg, w, h) => { gg.fillStyle = '#6b4a2a'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#e8d8a8'; gg.fillRect(8, 8, w - 16, h - 16); cityText(gg, cityNow.freeText || '', w / 2, h / 2, w - 30, 30, '#3a2410'); }));
+    const wall = (a, b) => { quad(g(wk), P(a, 0, 0), P(b, 0, 0), P(b, 0, 0.33), P(a, 0, 0.33), F.out, b - a, 1); quad(g(wk), P(b, 0.06, 0), P(a, 0.06, 0), P(a, 0.06, 0.33), P(b, 0.06, 0.33), negV(F.out), b - a, 1);
+                                 quad(g(wk), P(a, 0, 0.33), P(b, 0, 0.33), P(b, 0.06, 0.33), P(a, 0.06, 0.33), [0, 1, 0], b - a, 0.2); };
+    wall(0, 1.1); wall(1.9, 3);
+    quad(g(gk), P(1.1, 0.03, 0), P(1.9, 0.03, 0), P(1.9, 0.03, 0.6), P(1.1, 0.03, 0.6), F.out);
+    // il cartello su due paletti, dietro il cancello
+    const post = cityTex('cityW:post', () => cityCanvasTex(64, 64, (gg, w, hh) => { gg.fillStyle = '#5a3a1e'; gg.fillRect(0, 0, w, hh); }, true));
+    for (const u of [1.14, 1.82]) quad(g(post), P(u, 0.9, 0), P(u + 0.05, 0.9, 0), P(u + 0.05, 0.9, 0.5), P(u, 0.9, 0.5), F.out);
+    quad(g(sk), P(1.08, 0.88, 0.3), P(1.92, 0.88, 0.3), P(1.92, 0.88, 0.72), P(1.08, 0.88, 0.72), F.out);
+    quad(g(sk), P(1.92, 0.92, 0.3), P(1.08, 0.92, 0.3), P(1.08, 0.92, 0.72), P(1.92, 0.92, 0.72), negV(F.out));
+}
+
+function cityFountain(g, cx, cz) {
+    const st = cityTex('cityS:fountain', () => cityCanvasTex(256, 256, (gg, w, h) => cStone(gg, 0, 0, w, h, rng(5), [176, 170, 158], 32), true));
+    const wa = cityTex('cityV:water', () => cityCanvasTex(128, 128, (gg, w, h) => { const gr = gg.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, '#9fd0f0'); gr.addColorStop(1, '#3a78a8'); gg.fillStyle = gr; gg.fillRect(0, 0, w, h); gg.strokeStyle = 'rgba(255,255,255,.35)'; gg.lineWidth = 2; for (let r = 12; r < 64; r += 12) { gg.beginPath(); gg.arc(64, 64, r, 0, 7); gg.stroke(); } }));
+    cylinder(g(st), cx, cz, [1.35, 1.35], [0, 0.42], 24, 8);          // la vasca
+    cylinder(g(st), cx, cz, [1.2, 1.2], [0.2, 0.42], 24, 8);
+    disc(g(st), cx, cz, 1.35, 0.42, 24);
+    disc(g(wa), cx, cz, 1.2, 0.36, 24);                              // l'acqua (sopra il bordo della vasca interna)
+    cylinder(g(st), cx, cz, [0.2, 0.16, 0.16], [0.36, 0.9, 1.3], 12, 2);   // la colonna
+    cylinder(g(st), cx, cz, [0.16, 0.5, 0.52], [1.3, 1.42, 1.48], 16, 3);  // la coppa
+    disc(g(wa), cx, cz, 0.46, 1.46, 16);
+}
+
+// Le porte della piazza (e quella del quartiere verso la piazza): un arco sul bordo interno della casella della porta e,
+// in fondo alla casella, il velo di luce con il nome di dove si va (o la grata del cantiere).
+function cityGate(g, gt) {
+    const x = gt.x, y = gt.y;
+    let a, b, n, fa, fb;          // a,b = il bordo interno (sinistra, destra guardando fuori); fa,fb = il bordo esterno
+    if (gt.out === 0) { a = [x, y + 1]; b = [x + 1, y + 1]; fa = [x, y]; fb = [x + 1, y]; n = [0, 0, 1]; }
+    else if (gt.out === 2) { a = [x + 1, y]; b = [x, y]; fa = [x + 1, y + 1]; fb = [x, y + 1]; n = [0, 0, -1]; }
+    else if (gt.out === 1) { a = [x, y]; b = [x, y + 1]; fa = [x + 1, y]; fb = [x + 1, y + 1]; n = [-1, 0, 0]; }
+    else { a = [x + 1, y + 1]; b = [x + 1, y]; fa = [x, y + 1]; fb = [x, y]; n = [1, 0, 0]; }
+    const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const V = (p, h) => [p[0], h, p[1]];
+    const st = cityTex('cityS:arch', () => cityCanvasTex(256, 256, (gg, w, h) => cStone(gg, 0, 0, w, h, rng(8), [150, 142, 128], 28), true));
+    // i due pilastri e l'architrave
+    for (const [t0, t1] of [[0, 0.14], [0.86, 1]]) {
+        const p0 = L(a, b, t0), p1 = L(a, b, t1);
+        quad(g(st), V(p0, 0), V(p1, 0), V(p1, 2.0), V(p0, 2.0), n, 0.15, 2);
+    }
+    quad(g(st), V(a, 1.55), V(b, 1.55), V(b, 2.0), V(a, 2.0), n, 1, 0.45);
+    const key = `cityV:veil_${gt.district}_${gt.closed ? 1 : 0}`;
+    if (!textures[key]) textures[key] = paintVeil(gt.label || '', gt.closed ? '#6d6d6d' : (gt.color || '#7a5a20'));
+    quad(g(key), V(fa, 0), V(fb, 0), V(fb, 2.0), V(fa, 2.0), n);
 }
