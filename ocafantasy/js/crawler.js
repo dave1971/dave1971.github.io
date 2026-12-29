@@ -138,6 +138,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.124.7) la porta di legno (HRDoor) e la grata a cancello (HRGrataCancello) dell'utente; la porta chiusa a chiave e' la stessa
     // porta con un lucchetto dorato sopra la serratura
     loadWallImage(DOOR_IMG, null, 'door');
+    trapLineOverFloor(th, dress);          // (1.124.9) la casella fra le bocche di una trappola a parete: il pavimento del livello + le righe rosse
     // (1.124.8) il leggio della biblioteca (HRBibliotecaLeggio): una nicchia segnata come leggio nel livello (decor +32)
     textures.lectern = makeTexture(paintNiche); loadWallImage(LECTERN_IMG, null, 'lectern');
     loadWallImage(GATE_IMG, null, 'gate');
@@ -1768,6 +1769,25 @@ function paintPitOpen(g, rnd) {
 }
 
 // La linea di una trappola a parete scoperta: una fila di piastrelle incrinate segnata di rosso.
+// (1.124.9) Il passaggio di una trappola a parete scoperta: il pavimento del livello (l'immagine del tema o quello disegnato)
+// con sopra soltanto le righe rosse tratteggiate, come prima su quello generico.
+function trapLineOverFloor(th, dress) {
+    const target = textures.trapLine;
+    const draw = base => {
+        if (!gl || textures.trapLine !== target) return;
+        const c = document.createElement('canvas'); c.width = c.height = 512;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = !!th.floorImg;
+        g.drawImage(base, 0, 0, 512, 512);
+        g.strokeStyle = 'rgba(210,60,40,0.85)'; g.lineWidth = 12; g.setLineDash([40, 28]);
+        g.beginPath(); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke(); g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.stroke();
+        imageIntoTexture(target, c, null);
+    };
+    if (th.floorImg) { const i = new Image(); i.onload = () => draw(i); i.src = assetUrl(th.floorImg); return; }
+    const p = dress(th.floor || paintFloor), c = document.createElement('canvas');
+    c.width = c.height = 128; p(c.getContext('2d'), rng(p.name.length * 7919));
+    draw(c);
+}
 function paintTrapLine(g, rnd) {
     paintFloor(g, rnd);
     g.strokeStyle = 'rgba(210,60,40,0.85)'; g.lineWidth = 3; g.setLineDash([10, 7]);
