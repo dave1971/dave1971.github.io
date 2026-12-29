@@ -2156,7 +2156,8 @@ function buildCity(g) {
         // il prato del lotto
         quad(g(lawn), [l.x, 0.003, l.y + 3], [l.x + 3, 0.003, l.y + 3], [l.x + 3, 0.003, l.y], [l.x, 0.003, l.y], NO_NORMAL, 3, 3);
         const F = cityFrame(l.x, l.y, l.face), P = F.P;
-        const kit = l.site && CITY_KITS[l.site + '_' + l.cond];
+        // (1.124.3, richiesta dell'utente) al primo stato (malandata) ogni tipo e' la casa di fango
+        const kit = l.site && (CITY_KITS[l.site + '_' + l.cond] || (l.cond === 0 ? CITY_KITS.Cottage_0 : null));
         if (kit) { cityKitHouse(g, l, F, kit); cityPlate(g, l, F); continue; }
         const k = l.site && CITY_KIND[l.site];
         if (!k) { cityFreeLot(g, l, F); continue; }

@@ -748,6 +748,13 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-spi-name { display: flex; align-items: center; gap: 2px; min-width: 0; }
 /* (1.115.24) la scheda del personaggio */
 .gg-sheet { width: min(640px, 94vw); max-height: 90vh; overflow-y: auto; }
+/* (1.124.3) la progressione degli eroi */
+.gg-prog { width: min(820px, 96vw); }
+.gg-prog-scroll { overflow-x: auto; }
+.gg-prog-table { width: 100%; border-collapse: collapse; font-size: .9em; }
+.gg-prog-table th, .gg-prog-table td { padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: top; }
+.gg-prog-table th { color: var(--gg-gold, #e8c46a); font-weight: 600; }
+.gg-prog-list li { margin: 3px 0; }
 .gg-sheet-top { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 6px; }
 .gg-sheet-top img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
 .gg-sheet-top-main { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
