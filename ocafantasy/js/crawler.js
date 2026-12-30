@@ -1286,7 +1286,10 @@ const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/Cra
 const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
     cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams, outWall: paintHedge },
-    cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock },
+    // (1.126.2, richiesta dell'utente) le caverne ardenti: la stessa pietra vulcanica di lago e cuore (HR_Vulcano*), senza il bagliore dell'inferno
+    cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock,
+            wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp',
+            ceilImg: 'assets/CrawlerImages/floor_volcano.webp', crackedImg: 'assets/CrawlerImages/wall_volcano_cracked.webp' },
     tower: { wall: paintWallAshlar, floor: paintFloorFlags, ceil: paintCeilAshlar },
     chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault, outWall: paintGraveWall },
     undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick, ground: paintFloorCobbles, outWall: paintWallBrick },
