@@ -671,6 +671,8 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-hud .gg-btn { padding: 4px 10px; font-size: 13px; }
 .gg-crawl-item { width: 36px; height: 36px; font-size: 22px; line-height: 1; padding: 0; background: var(--panel-2); border: 2px solid var(--line);
   border-radius: 8px; cursor: pointer; }
+.gg-crawl-item-img { width: 100%; height: 100%; object-fit: contain; padding: 2px; box-sizing: border-box; display: block; }
+.gg-crawl-pick b .gg-crawl-item-img { width: 28px; height: 28px; display: inline-block; vertical-align: middle; padding: 0; }
 .gg-crawl-item.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(231,184,74,.3); }
 .gg-am-doorbar.locked { fill: var(--gold); }
 .gg-am-doorbar.gate { fill: #9aa0aa; }

@@ -477,13 +477,19 @@ function setItems(list) {
         if (it.niche) {
             for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
                 if (!open(it.x + dx, it.y + dz) || !nicheSide(it.x, it.y, dx, dz)) continue;   // (1.115.13) solo sul lato giusto
-                items.push({ x: it.x, y: it.y, tex, w: 0.26, h: 0.26, lift: 0.31, dx: dx * 0.56, dz: dz * 0.56 });
+                addItem({ x: it.x, y: it.y, tex, w: 0.26, h: 0.26, lift: 0.31, dx: dx * 0.56, dz: dz * 0.56 }, it.img);
             }
         } else {
             const a = it.i * 2.4, r = it.i ? 0.2 : 0;
-            items.push({ x: it.x, y: it.y, tex, w: 0.3, h: 0.3, lift: 0.01, dx: Math.cos(a) * r, dz: Math.sin(a) * r });
+            addItem({ x: it.x, y: it.y, tex, w: 0.3, h: 0.3, lift: 0.01, dx: Math.cos(a) * r, dz: Math.sin(a) * r }, it.img);
         }
     }
+}
+
+// (1.127.0) con un'icona (img) l'oggetto la mostra appena caricata; fino ad allora (o se manca) resta la sua emoji
+function addItem(s, img) {
+    items.push(s);
+    if (img) loadSprite(s, img);
 }
 
 function glyph(ch) {
