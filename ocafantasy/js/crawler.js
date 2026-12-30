@@ -1287,7 +1287,7 @@ const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
     cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams, outWall: paintHedge },
     // (1.126.3, richiesta dell'utente) le caverne ardenti: la roccia dell'utente (HRCaveWall, HRCaveFloor; il soffitto come il pavimento);
-    // il muro incrinato e' la stessa roccia con una crepa disegnata, finche' non arriva un'immagine propria
+    // (1.126.4) il muro incrinato da sfondare: HRCaveWallCracked
     cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock,
             wallImg: 'assets/CrawlerImages/wall_cave.webp', floorImg: 'assets/CrawlerImages/floor_cave.webp',
             ceilImg: 'assets/CrawlerImages/floor_cave.webp', crackedImg: 'assets/CrawlerImages/wall_cave_cracked.webp' },
