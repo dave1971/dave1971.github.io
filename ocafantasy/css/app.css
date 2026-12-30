@@ -1217,6 +1217,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-mode-badge.career { color: #f2c14e; background: rgba(242, 193, 78, .14); border-color: rgba(242, 193, 78, .55); }
 .gg-mode-badge.free { color: #9fc3e8; background: rgba(120, 170, 230, .10); border-color: rgba(120, 170, 230, .40); }
 .gg-spi-city-head .gg-mode-badge { margin-right: auto; }
+.gg-spi-city-save { display: flex; gap: 6px; }   /* (1.126.8) salva e carica in testata, a destra */
+.gg-spi-city-acts > .gg-crawl-acts:last-child { justify-content: flex-end; }   /* (1.126.8) resta solo "Sciogli la compagnia": piccolo, a destra */
+.gg-spi-city-acts > .gg-crawl-acts:last-child > .gg-btn { flex: 0 0 auto; }
 .gg-spi-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-bottom: 6px; }
 .gg-spi-mode { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--ink); padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 2px solid var(--line); cursor: pointer; }
 .gg-spi-mode small { color: var(--muted); font-size: 12px; line-height: 1.35; }
