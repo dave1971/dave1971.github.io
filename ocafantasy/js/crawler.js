@@ -1286,10 +1286,11 @@ const PLATE_OVR = { up: 'assets/CrawlerImages/plate_ovr.webp', down: 'assets/Cra
 const THEMES = {
     // (1.114.0) ground / outWall: fuori dalla porta (giardino con siepe, bosco, cimitero, cortile)
     cottage: { wall: paintWallPlanks, floor: paintFloorBoards, ceil: paintCeilBeams, outWall: paintHedge },
-    // (1.126.2, richiesta dell'utente) le caverne ardenti: la stessa pietra vulcanica di lago e cuore (HR_Vulcano*), senza il bagliore dell'inferno
+    // (1.126.3, richiesta dell'utente) le caverne ardenti: la roccia dell'utente (HRCaveWall, HRCaveFloor; il soffitto come il pavimento);
+    // il muro incrinato e' la stessa roccia con una crepa disegnata, finche' non arriva un'immagine propria
     cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock,
-            wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp',
-            ceilImg: 'assets/CrawlerImages/floor_volcano.webp', crackedImg: 'assets/CrawlerImages/wall_volcano_cracked.webp' },
+            wallImg: 'assets/CrawlerImages/wall_cave.webp', floorImg: 'assets/CrawlerImages/floor_cave.webp',
+            ceilImg: 'assets/CrawlerImages/floor_cave.webp', crackedImg: 'assets/CrawlerImages/wall_cave_cracked.webp' },
     tower: { wall: paintWallAshlar, floor: paintFloorFlags, ceil: paintCeilAshlar },
     chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault, outWall: paintGraveWall },
     undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick, ground: paintFloorCobbles, outWall: paintWallBrick },
