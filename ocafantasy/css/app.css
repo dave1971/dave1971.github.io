@@ -1736,6 +1736,13 @@ button.gg-tavern-hero.on { border-color: var(--accent, #f2c14e); color: var(--in
 .gg-craft-place.good { background: rgba(76,175,80,.16); color: #b7e6a0; }
 .gg-craft-hunt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 2px; }
 .gg-craft-row.ready { border-color: rgba(232,196,106,.55); }
+/* (1.133.0) i componenti ci sono: il tasto si accende */
+.gg-craft-go .gg-btn-main.lit { background: #f3c74f; color: #1d1606; padding: 7px 14px; font-size: inherit; box-shadow: 0 0 0 1px #ffe08a, 0 0 12px rgba(243,199,79,.65); }
+.gg-craft-block { max-width: 170px; text-align: right; line-height: 1.2; }
+@media (max-width: 560px) { .gg-craft-block { max-width: 104px; } }
+.gg-craft-now { margin: 8px 0 0; font-size: .9em; color: var(--muted); }
+.gg-craft-now.some { color: #f3c74f; }
+.gg-craft-note { position: sticky; top: 0; z-index: 2; }
 .gg-craft-out { width: 44px; height: 44px; object-fit: contain; flex: 0 0 44px; }
 .gg-craft-body { flex: 1; min-width: 0; }
 .gg-craft-ings { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
