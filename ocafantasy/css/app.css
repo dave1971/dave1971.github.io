@@ -778,7 +778,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-finish select { padding: 2px 6px; font-size: 13px; }
 .gg-finishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .gg-finish { background: var(--panel-2); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-.gg-finish-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gg-finish-pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .gg-finish-pics figure { margin: 0; text-align: center; }
 .gg-finish-pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
 .gg-finish-pics figcaption { font-size: 11px; color: var(--muted); }
@@ -1128,6 +1128,12 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 /* (1.114.0) la casa dell'eroe: le caselle all'aperto (verdi, per ogni ambiente), il bosco da disboscare, dove va una porta */
 .gg-estate-map .gg-estate-cell.open.out { background: #5f7f3f; }
 .gg-estate-undercroft .gg-estate-cell.open.out { background: #7a7470; }
+/* (1.128.0) le nicchie a muro: una tacca chiara sul lato da cui si aprono; i muri dove ne starebbe una si possono scegliere */
+.gg-estate-map button.gg-estate-cell.rock.wall { cursor: pointer; }
+.gg-estate-map button.gg-estate-cell.rock.wall:hover { background: #5a4a34; }
+.gg-estate-map button.gg-estate-cell.rock.niche { cursor: pointer; background: radial-gradient(circle at var(--n), #e8c98a 0 38%, #6b5638 42% 60%, #2a2622 64%); }
+.gg-estate-map button.gg-estate-cell.rock.niche.pending { box-shadow: inset 0 0 0 2px rgba(242, 193, 78, .8); }
+.gg-estate-map button.gg-estate-cell.rock.wall.picked, .gg-estate-map button.gg-estate-cell.rock.niche.picked { outline: 2px solid #f2c14e; outline-offset: -2px; }
 .gg-estate-map .gg-estate-cell.rock.dig.out { background: #26391b; outline-color: rgba(150, 220, 120, .5); }
 .gg-estate-map .gg-estate-cell.rock.dig.out:hover { background: #3a5a2a; }
 .gg-estate-map .gg-estate-cell.rock.dig.doorable { box-shadow: inset 0 0 0 2px rgba(160, 106, 58, .7); }

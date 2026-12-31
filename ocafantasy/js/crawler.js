@@ -56,7 +56,9 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     // (1.115.26) "torre:2:crypt:cellar": con la casa bella i rivestimenti del piano (le immagini dell'utente: pareti, pavimento e soffitto)
     const [thName, thCond, finWall, finFloor] = String(theme || '').split(':');
     const th = finWall ? { ...(THEMES[thName] || {}), wallImg: `assets/CrawlerImages/wall_${finWall}.webp`,
-                           floorImg: `assets/CrawlerImages/floor_${finFloor}.webp`, ceilImg: `assets/CrawlerImages/floor_${finFloor}.webp` }
+                           floorImg: `assets/CrawlerImages/floor_${finFloor}.webp`,
+                           ceilImg: FINISH_CEIL[finFloor] || `assets/CrawlerImages/floor_${finFloor}.webp`,
+                           nicheImg: `assets/CrawlerImages/wall_${finWall}_niche.webp` }      // (1.128.0) il tratto di muro con la nicchia, dello stesso rivestimento
                        : THEMES[thName] || {};
     const cond = thCond === undefined ? 1 : Number(thCond);
     const dress = p => (thName && THEMES[thName] ? dressed(p, cond) : p);
@@ -104,6 +106,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     if (th.dartPlateImg) loadWallImage(th.dartPlateImg, null, 'trapDarts', true);     // (1.111.9) armata: alone rosso
     if (th.ceilImg) loadWallImage(th.ceilImg, thName && thCond !== undefined ? cond : null, 'ceil');
     if (th.nicheImg) loadWallImage(th.nicheImg, thName && thCond !== undefined ? cond : null, 'niche');
+    else overlayOnWall(th, dress, 'niche', NICHE_OVR, false);      // (1.128.0) senza un'immagine sua: la cornice trasparente sopra la parete del tema
     if (th.crackedImg) loadWallImage(th.crackedImg, thName && thCond !== undefined ? cond : null, 'cracked');   // (1.115.9) il muro incrinato da sfondare
     if (th.trapImg) loadWallImage(th.trapImg, null, 'trap', true);          // (1.114.3) le altre trappole a pavimento (fuoco, allarme...): armata con l'alone
     if (th.trapSpentImg) loadWallImage(th.trapSpentImg, null, 'sprung');     // scattate o disinnescate
@@ -1266,6 +1269,8 @@ const FIRE_OVR = 'assets/CrawlerImages/fire_ovr.webp', FIRE_OVR_WALL = 0.85;   /
 const DARTFLOOR_OVR = { armed: 'assets/CrawlerImages/dartfloor_ovr.webp', spent: 'assets/CrawlerImages/dartfloor_ovr_unarmed.webp' };
 const BLADES_OVR = 'assets/CrawlerImages/blades_ovr.webp', BLADES_OVR_SCALE = 0.9;   // (1.115.19)
 const PIT_OVR = { armed: 'assets/CrawlerImages/pit_ovr.webp', open: 'assets/CrawlerImages/pit_open_ovr.webp' }, PIT_OVR_SCALE = 0.95;   // (1.115.18)
+const NICHE_OVR = 'assets/CrawlerImages/niche_ovr.webp';      // (1.128.0) la cornice della nicchia (da HRCantinaNicchia) con l'incavo in ombra
+const FINISH_CEIL = { library: 'assets/CrawlerImages/ceil_library.webp' };   // (1.128.0) i soffitti diversi dal pavimento: le travi della biblioteca
 const LECTERN_IMG = 'assets/CrawlerImages/wall_library_lectern.webp';
 const DOOR_IMG = 'assets/CrawlerImages/door_wood.webp', GATE_IMG = 'assets/CrawlerImages/gate_iron.webp';
 function lockedDoorTexture() {
@@ -1296,7 +1301,8 @@ const THEMES = {
     // (1.126.4) il muro incrinato da sfondare: HRCaveWallCracked
     cave: { wall: paintWallRock, floor: paintFloorDirt, ceil: paintCeilRock,
             wallImg: 'assets/CrawlerImages/wall_cave.webp', floorImg: 'assets/CrawlerImages/floor_cave.webp',
-            ceilImg: 'assets/CrawlerImages/floor_cave.webp', crackedImg: 'assets/CrawlerImages/wall_cave_cracked.webp' },
+            ceilImg: 'assets/CrawlerImages/floor_cave.webp', crackedImg: 'assets/CrawlerImages/wall_cave_cracked.webp',
+            nicheImg: 'assets/CrawlerImages/wall_cave_niche.webp' },     // (1.128.0) HRCaveWallNicchia
     tower: { wall: paintWallAshlar, floor: paintFloorFlags, ceil: paintCeilAshlar },
     chapel: { wall: paintWallLimestone, floor: paintFloorChecker, ceil: paintCeilVault, outWall: paintGraveWall },
     undercroft: { wall: paintWallBrick, floor: paintFloorCobbles, ceil: paintCeilBrick, ground: paintFloorCobbles, outWall: paintWallBrick },
@@ -1343,6 +1349,7 @@ const THEMES = {
     inferno: { wall: paintWallBasalt, floor: paintFloorAsh, ceil: paintCeilBasalt, glow: 0.3,
                wallImg: 'assets/CrawlerImages/wall_volcano.webp', floorImg: 'assets/CrawlerImages/floor_volcano.webp',
                ceilImg: 'assets/CrawlerImages/floor_volcano.webp',   // (1.115.20) il soffitto: le stesse lastre del pavimento
+               nicheImg: 'assets/CrawlerImages/wall_volcano_niche.webp',   // (1.128.0)
                crackedImg: 'assets/CrawlerImages/wall_volcano_cracked.webp' }   // (1.115.21) il muro incrinato da sfondare (HRVulcanoCracked)
 };
 
