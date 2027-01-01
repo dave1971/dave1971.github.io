@@ -854,7 +854,14 @@ function frame(now) {
     for (const s of sprites) if (s.gn > 1) { const key = s.x + ',' + s.y; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(s); }
     for (const g of cells.values()) {
         const isBig = s => s.w >= BIG_W || s.tall, big = g.filter(isBig), small = g.filter(s => !isBig(s));
-        if (!big.length || !small.length) continue;
+        if (!big.length || !small.length) {
+            // (1.141.0) in tre o quattro nella stessa casella: due davanti e gli altri dietro, sfalsati, cosi' si vedono tutti
+            if (g.length === 3 || g.length === 4) {
+                const at = g.length === 3 ? [[-0.25, -0.14], [0.25, -0.14], [0, 0.26]] : [[-0.34, -0.14], [0.08, -0.14], [-0.14, 0.26], [0.38, 0.26]];
+                g.sort((p, q) => p.gi - q.gi).forEach((s, i) => rowOf.set(s, { side: at[i][0], back: at[i][1] }));
+            }
+            continue;
+        }
         for (const [row, list] of [[1, big], [0, small]]) { list.sort((p, q) => p.gi - q.gi); list.forEach((s, i) => rowOf.set(s, { row, gi: i, gn: list.length })); }
     }
     for (const s of sprites.concat(items, propSprites)) {
@@ -869,12 +876,13 @@ function frame(now) {
         gl.uniform1f(prog.uFlash, Math.max(s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0, s.tint || 0));
         // i gruppi stanno affiancati (rispetto a chi guarda) e un po' piu' piccoli
         const r = rowOf.get(s), gi = r ? r.gi : s.gi, gn = r ? r.gn : s.gn;
-        const side = gn > 1 ? (gi - (gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 && !s.tall ? 0.72 : 1;
+        const side = r && r.side !== undefined ? r.side : gn > 1 ? (gi - (gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 && !s.tall ? 0.72 : 1;
         let bx = 0, bz = 0;
         if (r) {                                                            // seconda fila: piu' lontano da chi guarda; prima fila: un filo piu' vicino
-            const back = r.row ? 0.38 : -0.12;                              // lungo la direzione dello sguardo
+            const back = r.back !== undefined ? r.back : r.row ? 0.38 : -0.12;   // lungo la direzione dello sguardo
             bx = fx * back; bz = fz * back;
         }
+        s.side = side; s.back = bx * fx + bz * fz;                          // per lo sbriciolamento: cade dov'era
         if (s.near) { bx -= fx * s.near; bz -= fz * s.near; }               // (1.139.0) verso chi guarda, con la sua ombra a terra: poggia sul pavimento
         const pose = s.monster ? dragonPose(s.id, now) : null;             // (1.137.0) il drago si sporge, sbatte le ali
         if (pose) { bx -= fx * pose.near; bz -= fz * pose.near; }
@@ -892,7 +900,7 @@ function frame(now) {
         bindTex(s.tex);
         draw(spriteBuf, 6);
         if (s.monster) picks.push({ id: s.id, rect: screenRect(mvp, [[cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]]), d: Math.hypot(cx - ex, cz - ez) });
-        if (s.hp >= 0) bars.push({ cx, cz, y: Math.min(y0 + h + 0.035, s.tall ? TALL_BAR : BAR_TOP), w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
+        if (s.hp >= 0) bars.push({ cx, cz, y: Math.min(y0 + h + 0.035, s.tall ? TALL_BAR : BAR_TOP), w: Math.min(s.gn > 2 ? 0.19 : s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
     }
     // (1.124.1) lo sbriciolamento: la figura si consuma dall'alto verso il basso e la polvere cade
     if (dying.length) {
@@ -900,8 +908,8 @@ function frame(now) {
         dying = dying.filter(s => now - s.t0 < CRUMBLE_MS);
         for (const s of dying) {
             const k = Math.min(1, (now - s.t0) / CRUMBLE_MS), f = Math.max(0, 1 - k * 1.15);
-            const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, kk = s.gn > 1 && !s.tall ? 0.72 : 1;
-            const cx = s.x + 0.5 + s.dx + rx * side, cz = s.y + 0.5 + s.dz + rz * side, hw = s.w * kk / 2, h = s.h * kk, y0 = s.lift;
+            const side = s.side || 0, back = s.back || 0, kk = s.gn > 1 && !s.tall ? 0.72 : 1;
+            const cx = s.x + 0.5 + s.dx + rx * side + fx * back, cz = s.y + 0.5 + s.dz + rz * side + fz * back, hw = s.w * kk / 2, h = s.h * kk, y0 = s.lift;
             gl.uniform1f(prog.uGlow, 0.1);
             if (f > 0) {
                 const v = [];

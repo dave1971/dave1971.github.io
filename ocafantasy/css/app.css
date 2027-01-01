@@ -1187,7 +1187,9 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-estate-map .gg-estate-cell.open.picked { outline: 2px solid #f2c14e; outline-offset: -2px; }
 .gg-estate-props { display: flex; flex-wrap: wrap; gap: 6px; }
 .gg-estate-props .gg-btn { font-size: 12.5px; padding: 5px 9px; }
-.gg-estate-visit { margin-left: 10px; }
+.gg-estate-visit { margin: 4px 0 4px 10px; }
+.gg-btn-rest { background: #2a8147; color: #fff; }        /* (1.142.0) nella proprieta': Riposa verde, Visita giallo, Prova rosso */
+.gg-btn-try { background: #b5322f; color: #fff; }
 /* Il dungeon personale, Fase C (1.87.0): schede del cantiere, arredi in prova, casa e forziere */
 .gg-estate-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .gg-estate-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: inherit; padding: 6px 12px; cursor: pointer; font: inherit; opacity: .7; }
