@@ -39,6 +39,7 @@ let queue = [], busy = false;           // comandi in attesa che finisca l'anima
 let onKey = null, onClick = null;
 const STEP_MS = 190, TURN_MS = 170, BUMP_MS = 180;
 const BAR_TOP = 0.86;                                                  // (1.115.34) le barre dei PV non salgono oltre: quella del drago grande restava fuori schermo
+const TALL_BAR = 0.925;                                                // (1.137.0) i mostri alti fino al soffitto: la barra sopra i capelli, non sulla faccia
 const BIG_W = 1.2;                                                     // (1.115.34) da questa larghezza un mostro e' 'grosso' e nei gruppi va in seconda fila
 
 // ----------------------------------------------------------------------------------------- API (Blazor)
@@ -224,6 +225,7 @@ export function dispose() {
     if (canvas && onClick) canvas.removeEventListener('click', onClick);
     onKey = onClick = null; dotnet = null; anim = null; queue = []; busy = false; remoteQ = []; haltUntil = 0;
     cityNow = null; dying = []; crumbleIds = new Set();
+    dragonQ = []; if (fx2d) { fx2d.el.style.display = 'none'; fx2d = null; }
     gl = null; canvas = null; meshes = []; sprites = []; propSprites = []; items = []; glyphTex = {}; spriteTex = {}; solidCache = {}; picks = [];
 }
 
@@ -249,6 +251,7 @@ function setCreatures(list, animate) {
         const s = old.get(c.id) || { id: c.id, x: c.x, y: c.y, tex: null, w: 1.0, h: 0.7, lift: 0.02, dx: 0, dz: 0, flash: 0 };
         if (animate && (s.x !== c.x || s.y !== c.y)) { s.from = { x: s.x, y: s.y }; s.t0 = now; }
         s.x = c.x; s.y = c.y; s.gi = c.gi || 0; s.gn = c.gn || 1;
+        s.tall = !!c.tall;                                                 // (1.137.0) alto fino al soffitto, anche in gruppo
         s.tint = c.tint || 0;                                              // figure ferite: arrossate
         s.hp = typeof c.hp === 'number' ? c.hp : -1;                       // (1.102.9) la barra dei PV (-1 = nessuna)
         s.focus = !!c.focus; s.monster = c.id < 1000;                      // (1.102.13) il bersaglio scelto; solo i mostri si cliccano
@@ -310,11 +313,8 @@ function apply(r) {
     }
     const now = performance.now();
     for (const id of r.hits || []) { const s = sprites.find(s => s.id === id); if (s) s.flash = now; }
-    if (r.hurt && canvas && canvas.parentElement) {
-        const v = canvas.parentElement;
-        v.classList.remove('gg-hurt'); void v.offsetWidth; v.classList.add('gg-hurt');
-        setTimeout(() => v.classList.remove('gg-hurt'), 380);
-    }
+    const pushAt = r.dragon && r.dragon.length ? startDragon(r.dragon) : 0;   // (1.137.0) quando le ali spingono indietro il party
+    if (r.hurt && !(r.dragon && r.dragon.length)) flashHurt();
     if (r.fade) fadeT0 = performance.now();
     if (r.halt > 0) {                                                  // il Ladro ha visto una trappola: stop
         queue = queue.filter(c => !STEPS.has(c));
@@ -330,13 +330,14 @@ function apply(r) {
     const to = { x: r.x + 0.5, z: r.y + 0.5, yaw: nearestYaw(cam.yaw, r.facing * Math.PI / 2) };
     if (r.mode === 'step') anim = { from, to, t0: performance.now(), dur: STEP_MS };
     else if (r.mode === 'turn') anim = { from, to, t0: performance.now(), dur: TURN_MS };
+    else if (r.mode === 'push') anim = { from, to, t0: pushAt, dur: PUSH_MS, push: true };
     else if (r.mode === 'bump') {
         const a = (r.facing + r.bumpDir) * Math.PI / 2;
         anim = { from, to, t0: performance.now(), dur: BUMP_MS, bump: { dx: Math.sin(a) * 0.12, dz: -Math.cos(a) * 0.12 } };
     }
     else cam = to;
     clearTimeout(animTimer);
-    if (anim) { const a = anim; animTimer = setTimeout(() => { if (anim === a) finish(); }, a.dur + 60); }
+    if (anim) { const a = anim; animTimer = setTimeout(() => { if (anim === a) finish(); }, Math.max(0, a.t0 - performance.now()) + a.dur + 60); }
 }
 
 function finish() {
@@ -680,7 +681,7 @@ function placeFurniture(f, x, y, g, outside) {
         quad(g('furn:' + f.m), [a, 0.012, d], [b, 0.012, d], [b, 0.012, c], [a, 0.012, c]);
         return;
     }
-    const s = { x, y, tex: null, w: f.w, h: f.w, lift: 0, dx: 0, dz: 0, flash: 0, glow: Math.max(f.glow || 0, outside ? 0.4 : 0) };
+    const s = { x, y, tex: null, w: f.w, h: f.w, lift: 0, dx: 0, dz: 0, flash: 0, glow: Math.max(f.glow || 0, outside ? 0.78 : 0) };   // (1.137.0) all'aperto: luce del giorno anche per chi e' lontano
     if (f.img) loadSprite(s, f.img); else s.tex = glyph(f.e);
     propSprites.push(s);
 }
@@ -772,8 +773,8 @@ function frame(now) {
     resize();
     let eye = cam;
     if (anim) {
-        const k = Math.min(1, (now - anim.t0) / anim.dur);
-        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;      // ease in-out
+        const k = Math.max(0, Math.min(1, (now - anim.t0) / anim.dur));
+        const e = anim.push ? 1 - Math.pow(1 - k, 3) : k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;      // ease in-out; la spinta parte di colpo
         if (anim.bump) {
             const b = Math.sin(k * Math.PI);
             eye = { x: anim.to.x + anim.bump.dx * b, z: anim.to.z + anim.bump.dz * b, yaw: anim.to.yaw };
@@ -783,7 +784,7 @@ function frame(now) {
         if (k >= 1) { finish(); eye = cam; }
     }
     // un leggero ondeggiare mentre si cammina
-    const bob = anim && !anim.bump && (anim.from.x !== anim.to.x || anim.from.z !== anim.to.z)
+    const bob = anim && !anim.bump && !anim.push && (anim.from.x !== anim.to.x || anim.from.z !== anim.to.z)
         ? Math.sin(Math.min(1, (now - anim.t0) / anim.dur) * Math.PI) * 0.025 : 0;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -828,7 +829,7 @@ function frame(now) {
     const rowOf = new Map(), cells = new Map();
     for (const s of sprites) if (s.gn > 1) { const key = s.x + ',' + s.y; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(s); }
     for (const g of cells.values()) {
-        const big = g.filter(s => s.w >= BIG_W), small = g.filter(s => s.w < BIG_W);
+        const isBig = s => s.w >= BIG_W || s.tall, big = g.filter(isBig), small = g.filter(s => !isBig(s));
         if (!big.length || !small.length) continue;
         for (const [row, list] of [[1, big], [0, small]]) { list.sort((p, q) => p.gi - q.gi); list.forEach((s, i) => rowOf.set(s, { row, gi: i, gn: list.length })); }
     }
@@ -844,13 +845,15 @@ function frame(now) {
         gl.uniform1f(prog.uFlash, Math.max(s.flash && now - s.flash < 260 ? 1 - (now - s.flash) / 260 : 0, s.tint || 0));
         // i gruppi stanno affiancati (rispetto a chi guarda) e un po' piu' piccoli
         const r = rowOf.get(s), gi = r ? r.gi : s.gi, gn = r ? r.gn : s.gn;
-        const side = gn > 1 ? (gi - (gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 ? 0.72 : 1;
+        const side = gn > 1 ? (gi - (gn - 1) / 2) * 0.34 : 0, k = s.gn > 1 && !s.tall ? 0.72 : 1;
         let bx = 0, bz = 0;
         if (r) {                                                            // seconda fila: piu' lontano da chi guarda; prima fila: un filo piu' vicino
             const back = r.row ? 0.38 : -0.12;                              // lungo la direzione dello sguardo
             bx = fx * back; bz = fz * back;
         }
-        const cx = px + 0.5 + s.dx + rx * side + bx, cz = py + 0.5 + s.dz + rz * side + bz, hw = s.w * k / 2, h = s.h * k, y0 = s.lift;
+        const pose = s.monster ? dragonPose(s.id, now) : null;             // (1.137.0) il drago si sporge, sbatte le ali
+        if (pose) { bx -= fx * pose.near; bz -= fz * pose.near; }
+        const cx = px + 0.5 + s.dx + rx * side + bx, cz = py + 0.5 + s.dz + rz * side + bz, hw = s.w * k / 2 * (pose ? pose.w : 1), h = s.h * k * (pose ? pose.h : 1), y0 = s.lift;
         const v = [];
         quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
         gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
@@ -858,7 +861,7 @@ function frame(now) {
         bindTex(s.tex);
         draw(spriteBuf, 6);
         if (s.monster) picks.push({ id: s.id, rect: screenRect(mvp, [[cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]]), d: Math.hypot(cx - ex, cz - ez) });
-        if (s.hp >= 0) bars.push({ cx, cz, y: Math.min(y0 + h + 0.035, BAR_TOP), w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
+        if (s.hp >= 0) bars.push({ cx, cz, y: Math.min(y0 + h + 0.035, s.tall ? TALL_BAR : BAR_TOP), w: Math.min(s.gn > 1 ? 0.27 : 0.46, Math.max(0.2, s.w * k * 0.8)), hp: s.hp, focus: s.focus });   // affiancati: barre piu' strette (passo 0,34)
     }
     // (1.124.1) lo sbriciolamento: la figura si consuma dall'alto verso il basso e la polvere cade
     if (dying.length) {
@@ -866,7 +869,7 @@ function frame(now) {
         dying = dying.filter(s => now - s.t0 < CRUMBLE_MS);
         for (const s of dying) {
             const k = Math.min(1, (now - s.t0) / CRUMBLE_MS), f = Math.max(0, 1 - k * 1.15);
-            const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, kk = s.gn > 1 ? 0.72 : 1;
+            const side = s.gn > 1 ? (s.gi - (s.gn - 1) / 2) * 0.34 : 0, kk = s.gn > 1 && !s.tall ? 0.72 : 1;
             const cx = s.x + 0.5 + s.dx + rx * side, cz = s.y + 0.5 + s.dz + rz * side, hw = s.w * kk / 2, h = s.h * kk, y0 = s.lift;
             gl.uniform1f(prog.uGlow, 0.1);
             if (f > 0) {
@@ -913,6 +916,169 @@ function frame(now) {
                 bindTex(solidTex(t));
                 draw(spriteBuf, 6);
             }
+        }
+    }
+    drawDragon(now);                                                       // (1.137.0) gli attacchi del drago, sopra a tutto
+}
+
+// ---------------------------------------------------------------------------- gli attacchi del drago (1.137.0)
+// A tutto schermo, su una tela 2D sopra la vista (.gg-dragon-fx): le fauci che si chiudono sul party, la polvere delle ali
+// (con la vista che scivola indietro) e le fiamme che partono dalla bocca del drago e si aprono verso chi guarda.
+const PUSH_MS = 620, DRAGON_MS = { bite: 1150, wings: 1600, breath: 1750 }, DRAGON_HIT = { bite: 430, wings: 330, breath: 520 };
+let dragonQ = [], fx2d = null;
+function flashHurt() {
+    if (!canvas || !canvas.parentElement) return;
+    const v = canvas.parentElement;
+    v.classList.remove('gg-hurt'); void v.offsetWidth; v.classList.add('gg-hurt');
+    setTimeout(() => v.classList.remove('gg-hurt'), 380);
+}
+// Mette in fila gli attacchi; restituisce quando (performance.now) le ali colpiscono.
+function startDragon(list) {
+    const now = performance.now();
+    let at = now, push = now;
+    for (const q of dragonQ) at = Math.max(at, q.t0 + DRAGON_MS[q.kind] * 0.75);
+    for (const d of list) {
+        const q = { kind: d.kind, id: d.id, t0: at, parts: dragonParts(d.kind) };
+        dragonQ.push(q);
+        if (d.kind === 'wings') push = at + DRAGON_HIT.wings;
+        setTimeout(flashHurt, at + DRAGON_HIT[d.kind] - now);
+        at += DRAGON_MS[d.kind] * 0.8;
+    }
+    return push;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+function dragonParts(kind) {
+    if (kind === 'wings') return Array.from({ length: 120 }, (_, i) => ({ a: rnd(0, Math.PI * 2), born: rnd(60, 620), life: rnd(620, 980), r0: rnd(0.02, 0.10), r1: rnd(0.45, 1.05), s: rnd(0.07, 0.26), o: rnd(0.25, 0.6), streak: i % 4 === 0, spin: rnd(-0.5, 0.5) }));
+    if (kind === 'breath') return Array.from({ length: 460 }, (_, i) => ({ a: rnd(0, Math.PI * 2), born: rnd(120, 1000), life: rnd(420, 760), r1: Math.sqrt(Math.random()) * 1.05 + 0.10, s: rnd(0.08, 0.24), o: rnd(0.35, 0.8), len: rnd(1.9, 3.4), smoke: i % 6 === 0, ember: i % 9 === 0, wob: rnd(-0.35, 0.35) }));
+    return null;
+}
+// Come si muove la figura del drago mentre attacca (near = quanto si sporge verso il party, in caselle).
+function dragonPose(id, now) {
+    for (const q of dragonQ) {
+        if (q.id !== id || now < q.t0) continue;
+        const t = now - q.t0;
+        if (q.kind === 'bite' && t < 620) { const k = Math.sin(Math.PI * Math.min(1, t / 620)); return { near: 0.34 * k, w: 1 + 0.10 * k, h: 1 + 0.05 * k }; }
+        if (q.kind === 'wings' && t < 900) { const k = Math.sin(t / 900 * Math.PI * 4) * (1 - t / 900); return { near: 0.05 * Math.abs(k), w: 1 + 0.16 * k, h: 1 - 0.07 * k }; }
+        if (q.kind === 'breath' && t < 1200) { const k = Math.sin(Math.PI * t / 1200); return { near: 0.12 * k, w: 1 + 0.03 * k, h: 1 + 0.03 * k }; }
+    }
+    return null;
+}
+// Un fiocco sfumato di un colore, disegnato una volta sola.
+const puffs = {};
+function puff(key, stops) {
+    if (puffs[key]) return puffs[key];
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 63);
+    for (const [o, col] of stops) gr.addColorStop(o, col);
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return puffs[key] = c;
+}
+function drawDragon(now) {
+    if (!dragonQ.length && !fx2d) return;
+    dragonQ = dragonQ.filter(q => now < q.t0 + DRAGON_MS[q.kind]);
+    if (!fx2d) {
+        const el = canvas.parentElement && canvas.parentElement.querySelector('.gg-dragon-fx');
+        if (!el) { dragonQ = []; return; }
+        el.style.display = 'block';
+        fx2d = { el, g: el.getContext('2d') };
+    }
+    const { el, g } = fx2d;
+    if (!dragonQ.length) { g.clearRect(0, 0, el.width, el.height); el.style.display = 'none'; fx2d = null; return; }
+    const W = Math.round(el.clientWidth * Math.min(1.25, devicePixelRatio || 1)), H = Math.round(el.clientHeight * Math.min(1.25, devicePixelRatio || 1));
+    if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, W, H);
+    for (const q of dragonQ) {
+        const t = now - q.t0;
+        if (t < 0) continue;
+        g.save();
+        if (q.kind === 'bite') drawBite(g, W, H, t); else if (q.kind === 'wings') drawDust(g, W, H, t, q.parts); else drawBreath(g, W, H, t, q);
+        g.restore();
+    }
+}
+// Una fila di denti: dir = 1 la mascella di sopra (i denti scendono), -1 quella di sotto.
+function drawJaw(g, W, H, edge, dir, n, shift) {
+    const gum = x => edge + dir * (-0.11 * H * Math.sin(Math.PI * Math.min(1, Math.max(0, x / W))));     // l'arco della bocca: al centro piu' lontana
+    const far = dir > 0 ? -H * 0.9 : H * 1.9, steps = 28;
+    const line = () => { for (let i = 0; i <= steps; i++) g.lineTo(W * i / steps, gum(W * i / steps) + Math.sin(i * 2.1) * H * 0.008); };
+    // i denti, dietro la gengiva
+    for (let i = -1; i <= n; i++) {
+        const c = (i + 0.5 + shift) / n, x = W * c, fang = Math.abs(Math.abs(c - 0.5) - 0.24) < 0.5 / n, w = W / n * (fang ? 0.62 : 0.46);
+        const len = H * (fang ? 0.36 : 0.20 + 0.05 * Math.sin(i * 1.7)), y = gum(x) - dir * H * 0.03, lean = (0.5 - c) * W * 0.05;
+        const gr = g.createLinearGradient(x - w, 0, x + w, 0);
+        gr.addColorStop(0, '#8f7a52'); gr.addColorStop(0.35, '#fff6dc'); gr.addColorStop(0.6, '#eadcb2'); gr.addColorStop(1, '#6b5636');
+        g.beginPath(); g.moveTo(x - w, y);
+        g.quadraticCurveTo(x - w * 0.75, y + dir * len * 0.6, x + lean, y + dir * len);
+        g.quadraticCurveTo(x + w * 0.75, y + dir * len * 0.6, x + w, y); g.closePath();
+        g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = H * 0.03; g.fill(); g.shadowBlur = 0;
+        const root = g.createLinearGradient(0, y, 0, y + dir * len * 0.5);
+        root.addColorStop(0, 'rgba(90,20,10,.85)'); root.addColorStop(1, 'rgba(90,20,10,0)');
+        g.fillStyle = root; g.fill();
+    }
+    // la gengiva e il palato
+    g.beginPath(); g.moveTo(0, far); g.lineTo(0, gum(0)); line(); g.lineTo(W, far); g.closePath();
+    const m = g.createLinearGradient(0, edge - dir * H * 0.55, 0, edge);
+    m.addColorStop(0, '#120202'); m.addColorStop(0.55, '#4a0c0a'); m.addColorStop(0.9, '#a02a20'); m.addColorStop(1, '#c9503a');
+    g.fillStyle = m; g.fill();
+    g.beginPath(); g.moveTo(0, gum(0)); line(); g.strokeStyle = 'rgba(255,190,160,.55)'; g.lineWidth = H * 0.008; g.stroke();
+}
+function drawBite(g, W, H, t) {
+    const close = Math.min(1, Math.max(0, (t - 120) / 310)), c = close * close * close, open = Math.min(1, Math.max(0, (t - 680) / 470));
+    const shut = c * (1 - open * open);
+    g.globalAlpha = t > 900 ? Math.max(0, 1 - (t - 900) / 250) : 1;
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.62);
+    v.addColorStop(0, `rgba(40,0,0,${0.35 * shut})`); v.addColorStop(1, `rgba(10,0,0,${0.9 * Math.min(1, t / 200) * (1 - open)})`);
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+    if (t > 430 && t < 680) { const k = 1 - (t - 430) / 250; g.translate(rnd(-1, 1) * W * 0.014 * k, rnd(-1, 1) * H * 0.022 * k); }   // lo schianto
+    drawJaw(g, W, H, -H * 0.45 + H * 0.96 * shut, 1, 8, 0);
+    drawJaw(g, W, H, H * 1.45 - H * 0.96 * shut, -1, 8, 0.5);
+    if (t > 410 && t < 620) { g.fillStyle = `rgba(200,20,10,${0.55 * (1 - (t - 410) / 210)})`; g.fillRect(-20, -20, W + 40, H + 40); }
+}
+function drawDust(g, W, H, t, parts) {
+    const cx = W * 0.5, cy = H * 0.52, R = Math.hypot(W, H) * 0.62;
+    const veil = t < 330 ? t / 330 : Math.max(0, 1 - (t - 330) / 1150);
+    g.fillStyle = `rgba(176,150,112,${0.62 * veil * veil})`; g.fillRect(0, 0, W, H);
+    const img = puff('dust', [[0, 'rgba(226,204,166,.95)'], [0.45, 'rgba(190,163,122,.55)'], [1, 'rgba(150,126,92,0)']]);
+    for (const p of parts) {
+        const k = (t - p.born) / p.life;
+        if (k <= 0 || k >= 1) continue;
+        const e = 1 - Math.pow(1 - k, 2.2), d = (p.r0 + (p.r1 - p.r0) * e) * R, a = p.a + p.spin * k;
+        const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.8, fade = Math.sin(Math.PI * Math.min(1, k * 1.05));
+        if (p.streak) {
+            g.globalAlpha = p.o * 0.55 * fade; g.strokeStyle = '#f4e6c8'; g.lineWidth = Math.max(1, W * 0.0022); g.lineCap = 'round';
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * R * 0.13, y + Math.sin(a) * R * 0.10); g.stroke();
+        }
+        const s = p.s * W * (0.35 + 1.1 * e);
+        g.globalAlpha = p.o * fade; g.drawImage(img, x - s / 2, y - s / 2, s, s);
+    }
+}
+function drawBreath(g, W, H, t, q) {
+    const pk = picks.find(p => p.id === q.id && p.rect), kx = W / canvas.width, ky = H / canvas.height;
+    const mx = pk ? (pk.rect.x0 + (pk.rect.x1 - pk.rect.x0) * 0.58) * kx : W * 0.53, my = pk ? (pk.rect.y0 + (pk.rect.y1 - pk.rect.y0) * 0.36) * ky : H * 0.42;   // la bocca, nell'immagine
+    const R = Math.hypot(W, H) * 0.72, heat = t < 480 ? t / 480 : Math.max(0, 1 - (t - 900) / 800);
+    const glow = g.createRadialGradient(mx, my, 0, mx, my, R);
+    glow.addColorStop(0, `rgba(255,214,120,${0.75 * Math.min(1, heat)})`); glow.addColorStop(0.35, `rgba(255,120,30,${0.5 * Math.min(1, heat)})`); glow.addColorStop(1, `rgba(150,20,0,${0.45 * Math.min(1, heat)})`);
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    const hot = puff('hot', [[0, 'rgba(255,250,214,1)'], [0.3, 'rgba(255,206,92,.85)'], [0.65, 'rgba(255,122,24,.4)'], [1, 'rgba(255,70,0,0)']]);
+    const red = puff('red', [[0, 'rgba(255,164,56,.95)'], [0.4, 'rgba(244,84,16,.6)'], [1, 'rgba(140,14,0,0)']]);
+    const smoke = puff('smoke', [[0, 'rgba(40,26,22,.8)'], [0.6, 'rgba(34,24,22,.35)'], [1, 'rgba(20,14,12,0)']]);
+    for (const pass of [0, 1]) {
+        g.globalCompositeOperation = pass ? 'lighter' : 'source-over';
+        for (const p of q.parts) {
+            if (!!p.smoke === !!pass) continue;                            // prima il fumo, poi le fiamme
+            const k = (t - p.born) / p.life;
+            if (k <= 0 || k >= 1) continue;
+            const e = Math.pow(k, 1.45), d = p.r1 * R * e, a = p.a + p.wob * k;
+            const x = mx + Math.cos(a) * d, y = my + Math.sin(a) * d * 0.85 - (p.smoke ? H * 0.08 * k : 0), s = W * (0.045 + p.s * 1.35 * e);   // verso chi guarda: si allarga e cresce
+            g.globalAlpha = p.o * (k < 0.15 ? k / 0.15 : 1 - Math.pow((k - 0.15) / 0.85, 2)) * (pass ? 0.8 : 0.6);
+            if (p.smoke) g.drawImage(smoke, x - s, y - s, s * 2, s * 2);
+            else {                                                         // una lingua di fuoco: allungata nella direzione in cui corre
+                const L = s * p.len * (0.7 + 0.5 * e);
+                g.save(); g.translate(x, y); g.rotate(Math.atan2(Math.sin(a) * 0.85, Math.cos(a)) + Math.sin(t / 90 + p.a * 9) * 0.10);
+                g.drawImage(k < 0.42 ? hot : red, -L * 0.55, -s * 0.36, L, s * 0.72);
+                g.restore();
+            }
+            if (p.ember && pass) { g.fillStyle = '#ffe7a0'; const z = Math.max(1.5, W * 0.004); g.fillRect(x + s * 0.3 * Math.cos(p.a * 7), y + s * 0.3 * Math.sin(p.a * 7), z, z); }
         }
     }
 }
