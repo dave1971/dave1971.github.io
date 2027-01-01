@@ -92,7 +92,7 @@ export function init(canvasEl, dotnetRef, rows, x, y, facing, creatures, itemLis
     FURN = {};
     for (const f of furniture || []) {
         FURN[f.m] = f;
-        if (f.flat) { textures['furn:' + f.m] = flatTexture(f); if (f.img) loadWallImage(f.img, null, 'furn:' + f.m); }
+        if (f.flat) { textures['furn:' + f.m] = f.m === 'u' ? makeTexture(paintPuddle) : flatTexture(f); if (f.img) loadWallImage(f.img, null, 'furn:' + f.m); }
     }
     if (th.wallImg) loadWallImage(th.wallImg, thName && thCond !== undefined ? cond : null);
     if (th.dartsImg) loadWallImage(th.dartsImg, thName && thCond !== undefined ? cond : null, 'wallDarts', true);   // armata: con l'alone rosso
@@ -453,8 +453,8 @@ function setLevel(rows) {
             loadSprite(s, 'assets/CrawlerImages/coffin.webp');
             propSprites.push(s);
         }
+        else if (FURN[c]) placeFurniture(FURN[c], x, y, g, o);      // (1.138.0) prima i mobili: pozzanghera, macerie e braci hanno l'immagine
         else if ('BCIRAbeufyc'.includes(c)) buildProp(c, x, y, g);
-        else if (FURN[c]) placeFurniture(FURN[c], x, y, g, o);
     }
     buildCity(g, (x, y) => solid(at(x, y)));
     for (const m of meshes) gl.deleteBuffer(m.buf);
@@ -462,11 +462,12 @@ function setLevel(rows) {
         const buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-        const furn = k.startsWith('furn:') ? FURN[k.slice(5)] : null;
+        const open = k.endsWith('|o'), tk = open ? k.slice(0, -2) : k;                            // (1.138.0) un arredo steso all'aperto: luce del giorno
+        const furn = tk.startsWith('furn:') ? FURN[tk.slice(5)] : null;
         const daylight = (cityNow ? { ground: 0.74, outWall: 0.55 } : { sky: 0.85, ground: 0.42, outWall: 0.36, wallOut: 0.36 })[k]     // (1.114.0) all'aperto: luce del giorno, senza tremolio; (1.124.0) in citta' piena luce
             || (k.startsWith('city') ? CITY_GLOW[k.slice(0, 5)] || 0.5 : 0);                    // (1.124.0) le case della citta'
-        return { tex: k, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn || k.startsWith('cityF:') || k.startsWith('cityG:') ? 0.5 : 0, steady: !!daylight || !!(furn && furn.o),
-                 glow: daylight || (furn ? (furn.o ? 0.42 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' || k === 'wallGas' || k === 'trapFire' || k === 'wallTrap' ? 0.3 : k === 'wall' ? themeGlow : 0) };
+        return { tex: tk, buf, count: v.length / 8, cut: k === 'gate' || DECALS.includes(k) || furn || k.startsWith('cityF:') || k.startsWith('cityG:') ? 0.5 : 0, steady: !!daylight || open || !!(furn && furn.o),
+                 glow: daylight || (furn ? (open || furn.o ? 0.55 : furn.glow || 0) : k === 'tele' ? 0.55 : k === 'embers' ? 0.6 : k === 'trapDarts' || k === 'wallDarts' || k === 'trapGas' || k === 'trapSpikes' || k === 'wallBlades' || k === 'wallGas' || k === 'trapFire' || k === 'wallTrap' ? 0.3 : k === 'wall' ? themeGlow : 0) };
     });
 }
 
@@ -678,7 +679,8 @@ function cylinder(out, cx, cz, rs, ys, n, uRep) {
 function placeFurniture(f, x, y, g, outside) {
     if (f.flat) {
         const a = x + 0.5 - f.w / 2, b = x + 0.5 + f.w / 2, c = y + 0.5 - f.w / 2, d = y + 0.5 + f.w / 2;
-        quad(g('furn:' + f.m), [a, 0.012, d], [b, 0.012, d], [b, 0.012, c], [a, 0.012, c]);
+        const q = [[a, 0.012, d], [b, 0.012, d], [b, 0.012, c], [a, 0.012, c]], r = f.m === 'u' ? Math.floor(rng(x * 7349 + y * 1931 + 17)() * 4) : 0;   // (1.138.0) le pozzanghere girate ognuna a modo suo
+        quad(g('furn:' + f.m + (outside ? '|o' : '')), q[r], q[(r + 1) % 4], q[(r + 2) % 4], q[(r + 3) % 4]);
         return;
     }
     const s = { x, y, tex: null, w: f.w, h: f.w, lift: 0, dx: 0, dz: 0, flash: 0, glow: Math.max(f.glow || 0, outside ? 0.78 : 0) };   // (1.137.0) all'aperto: luce del giorno anche per chi e' lontano
