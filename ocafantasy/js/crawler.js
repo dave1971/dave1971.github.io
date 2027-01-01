@@ -677,15 +677,37 @@ function cylinder(out, cx, cz, rs, ys, n, uRep) {
 // (1.114.0) Un mobile del campionario: in piedi, un'immagine rivolta verso chi guarda (l'immagine dell'utente o, finche'
 // manca, la sua emoji); i "piatti" (tappeti, aiuole, cerchi magici) stesi sul pavimento.
 function placeFurniture(f, x, y, g, outside) {
+    const rnd = rng(x * 7349 + y * 1931 + 17);
     if (f.flat) {
         const a = x + 0.5 - f.w / 2, b = x + 0.5 + f.w / 2, c = y + 0.5 - f.w / 2, d = y + 0.5 + f.w / 2;
-        const q = [[a, 0.012, d], [b, 0.012, d], [b, 0.012, c], [a, 0.012, c]], r = f.m === 'u' ? Math.floor(rng(x * 7349 + y * 1931 + 17)() * 4) : 0;   // (1.138.0) le pozzanghere girate ognuna a modo suo
+        const q = [[a, 0.012, d], [b, 0.012, d], [b, 0.012, c], [a, 0.012, c]], r = f.m === 'u' ? Math.floor(rnd() * 4) : 0;   // (1.138.0) le pozzanghere girate ognuna a modo suo
         quad(g('furn:' + f.m + (outside ? '|o' : '')), q[r], q[(r + 1) % 4], q[(r + 2) % 4], q[(r + 3) % 4]);
         return;
     }
-    const s = { x, y, tex: null, w: f.w, h: f.w, lift: 0, dx: 0, dz: 0, flash: 0, glow: Math.max(f.glow || 0, outside ? 0.78 : 0) };   // (1.137.0) all'aperto: luce del giorno anche per chi e' lontano
-    if (f.img) loadSprite(s, f.img); else s.tex = glyph(f.e);
+    const s = { x, y, tex: null, w: f.w, h: f.w, lift: f.lift || 0, near: f.near || 0, lying: !!f.lying, dx: 0, dz: 0, flash: 0, glow: Math.max(f.glow || 0, outside ? 0.78 : 0) };   // (1.137.0) all'aperto: luce del giorno anche per chi e' lontano
+    if (f.img) loadSprite(s, f.alt && rnd() < 0.5 ? f.alt : f.img); else s.tex = glyph(f.e);
     propSprites.push(s);
+}
+
+// (1.139.0) Una macchia sfumata stesa sul pavimento sotto un arredo: l'ombra di contatto (macerie) o la luce delle braci.
+const PATCHES = { shadow: [0, 0, 0, 0.85, 0.55], emberGlow: [255, 96, 20, 0.50, 0.22] };      // rosso, verde, blu, quanto copre al centro e a mezzo
+function floorPatch(kind, cx, cz, rx, rz, fx, fz, a, near, far, glow = 0) {
+    const y = 0.010, v = [];
+    const P = (u, d) => [cx + rx * u + fx * d, y, cz + rz * u + fz * d];
+    quad(v, P(-a, -near), P(a, -near), P(a, far), P(-a, far));
+    if (!glyphTex['patch:' + kind]) glyphTex['patch:' + kind] = canvasTexture(128, 128, g => {
+        const r = g.createRadialGradient(64, 64, 20, 64, 64, 64), [cr, cg, cb, a0, a1] = PATCHES[kind], rgb = `rgba(${cr},${cg},${cb},`;
+        r.addColorStop(0, rgb + a0 + ')'); r.addColorStop(0.6, rgb + a1 + ')'); r.addColorStop(1, rgb + '0)');
+        g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    });
+    gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
+    gl.uniform1f(prog.uSoft, 1); gl.uniform1f(prog.uCut, 0);
+    if (glow) gl.uniform1f(prog.uGlow, glow);
+    bindTex(glyphTex['patch:' + kind]); draw(spriteBuf, 6);
+    if (glow) gl.uniform1f(prog.uGlow, glow * 0.8);                        // le braci stesse brillano e palpitano con la loro luce
+    gl.uniform1f(prog.uSoft, 0); gl.uniform1f(prog.uCut, 0.4);
+    gl.depthMask(true); gl.disable(gl.BLEND);
 }
 
 // Il segnaposto di un mobile "piatto": un rettangolo del suo colore con l'emoji in mezzo.
@@ -853,11 +875,18 @@ function frame(now) {
             const back = r.row ? 0.38 : -0.12;                              // lungo la direzione dello sguardo
             bx = fx * back; bz = fz * back;
         }
+        if (s.near) { bx -= fx * s.near; bz -= fz * s.near; }               // (1.139.0) verso chi guarda, con la sua ombra a terra: poggia sul pavimento
         const pose = s.monster ? dragonPose(s.id, now) : null;             // (1.137.0) il drago si sporge, sbatte le ali
         if (pose) { bx -= fx * pose.near; bz -= fz * pose.near; }
         const cx = px + 0.5 + s.dx + rx * side + bx, cz = py + 0.5 + s.dz + rz * side + bz, hw = s.w * k / 2 * (pose ? pose.w : 1), h = s.h * k * (pose ? pose.h : 1), y0 = s.lift;
+        if (s.near) floorPatch('shadow', cx, cz, rx, rz, fx, fz, hw * 1.22, 0.20, 0.45);
+        if (s.lying) floorPatch('emberGlow', cx, cz, rx, rz, fx, fz, hw * 1.15, hw * 1.05, hw * 1.05, 0.8 + 0.2 * Math.sin(now / 230));
         const v = [];
-        quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
+        if (s.lying) {                                                     // (1.139.0) le braci: stese sul pavimento, il dietro appena sollevato
+            const P = (u, d, yy) => [cx + rx * u + fx * d, yy, cz + rz * u + fz * d], dd = hw * 0.92;
+            quad(v, P(-hw, -dd, 0.014), P(hw, -dd, 0.014), P(hw, dd, 0.07), P(-hw, dd, 0.07));
+        }
+        else quad(v, [cx - rx * hw, y0, cz - rz * hw], [cx + rx * hw, y0, cz + rz * hw], [cx + rx * hw, y0 + h, cz + rz * hw], [cx - rx * hw, y0 + h, cz - rz * hw]);
         gl.bindBuffer(gl.ARRAY_BUFFER, spriteBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
         bindTex(s.tex);
@@ -1157,7 +1186,7 @@ function buildProgram() {
     // la torcia: luce calda che cala con la distanza, nero in fondo al corridoio
     const fs = `
         precision mediump float;
-        uniform sampler2D uTex; uniform vec3 uEye; uniform float uLight; uniform float uCut;
+        uniform sampler2D uTex; uniform vec3 uEye; uniform float uLight; uniform float uCut; uniform float uSoft;
         uniform float uSprite; uniform float uGlow; uniform float uFade; uniform float uFlash;
         varying vec2 vUv; varying vec3 vWorld; varying vec3 vNorm;
         void main() {
@@ -1171,7 +1200,7 @@ function buildProgram() {
             vec3 col = c.rgb * l * vec3(1.0, 0.86, 0.66);
             col = max(col, c.rgb * uGlow);                         // il teletrasporto brilla di luce sua
             col = mix(col, vec3(1.0, 0.25, 0.12), uFlash * 0.65);    // la creatura appena colpita
-            gl_FragColor = vec4(col * uFade, 1.0);
+            gl_FragColor = vec4(col * uFade, mix(1.0, c.a, uSoft));
         }`;
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -1184,7 +1213,7 @@ function buildProgram() {
     return {
         p, aPos: gl.getAttribLocation(p, 'aPos'), aUv: gl.getAttribLocation(p, 'aUv'), aNorm: gl.getAttribLocation(p, 'aNorm'),
         uMvp: gl.getUniformLocation(p, 'uMvp'), uTex: gl.getUniformLocation(p, 'uTex'), uEye: gl.getUniformLocation(p, 'uEye'),
-        uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut'),
+        uLight: gl.getUniformLocation(p, 'uLight'), uCut: gl.getUniformLocation(p, 'uCut'), uSoft: gl.getUniformLocation(p, 'uSoft'),
         uSprite: gl.getUniformLocation(p, 'uSprite'), uGlow: gl.getUniformLocation(p, 'uGlow'), uFade: gl.getUniformLocation(p, 'uFade'), uFlash: gl.getUniformLocation(p, 'uFlash')
     };
 }
