@@ -721,10 +721,16 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-crawl-next { color: #ffe08a; }
 .gg-auto-on { animation: gg-auto-pulse 1.2s ease-in-out infinite; }
 @keyframes gg-auto-pulse { 50% { box-shadow: 0 0 0 3px rgba(255,224,138,.55); } }
-.gg-tactics { width: min(520px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.gg-tactics { width: min(520px, 100%); display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; }   /* (1.140.0) scorre: con quattro eroi il fondo usciva dallo schermo */
+.gg-tactics > * { flex-shrink: 0; }
+.gg-tactics > .gg-btn-main { position: sticky; bottom: 0; }
 .gg-tactics-mode { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; }
 .gg-tactics-mode label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
 .gg-tactics-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.gg-tactics-opening .gg-tactics-row { font-size: 13px; align-items: center; }   /* (1.140.0) le prime 3 mosse del Mago */
+.gg-tactics-forecast { border-top: 1px dashed var(--line); padding-top: 6px; font-size: 13px; }
+.gg-tactics-forecast li span + .gg-muted { margin-left: 5px; }
+.gg-tactics-forecast ol { margin: 4px 0; padding: 0; list-style: none; display: grid; gap: 3px; }
 .gg-tactics-row select { font: inherit; font-size: 13px; max-width: 260px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .gg-crawl-act select { font: inherit; font-size: 12px; max-width: 170px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .gg-crawl-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -908,6 +914,8 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-si
 .gg-inv-side .gg-inv-menu { margin-top: 0; width: auto; flex: 1 1 auto; overflow: auto; }
 .gg-inv-hint { margin: 24px 8px; text-align: center; }
 .gg-inv-desc { line-height: 1.4; max-height: calc(16 * 1.4em); overflow-y: auto; padding-right: 4px; }   /* (1.124.13) nella colonna a destra c'e' spazio: tutta la descrizione */
+.gg-inv-worn b, .gg-inv-worn small { display: block; margin-left: 24px; }   /* (1.140.0) gli effetti dell'oggetto indossato */
+.gg-inv-worn li { line-height: 1.35; }
 .gg-inv-give { padding-top: 8px; border-top: 1px dashed var(--line); }
 .gg-inv-give .gg-btn small { margin-left: 4px; }
 @media (max-width: 1100px) {
